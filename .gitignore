@@ -1,0 +1,43 @@
+# Private credentials, TLS keys, and local runtime configs
+private/
+*.key
+*.pem
+*.crt
+*.cer
+*.pfx
+*.p12
+.env
+.env.*
+
+# Databases, WAL sidecars, backups, logs, and local registries
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.db-journal
+data/backups/
+data/logs/*
+!data/logs/.gitkeep
+data/staging/
+data/registry/
+!data/.gitkeep
+
+# Screenshots, raw UIA dumps, and captured frames
+tools/frames/
+*.png
+*.jpg
+*.jpeg
+*.bmp
+*.webp
+*.bak
+*.log
+*.jsonl
+*.pid
+*.flag
+
+# Packaging, caches, and virtual environments
+*.zip
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/

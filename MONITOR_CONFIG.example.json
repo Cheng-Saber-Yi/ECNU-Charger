@@ -1,0 +1,16 @@
+{
+  "_comment": "Copy to private/monitor_config.json (gitignored). Never commit real IPs, SSIDs, credentials, or cert paths.",
+  "mode": "local_only",
+  "port": 8765,
+  "expected_ssid": "",
+  "last_bound_ipv4": "",
+  "allow_client_ips": [],
+  "auth_enabled": false,
+  "auth_config_path": "private/auth_config.json",
+  "tls_enabled": false,
+  "tls_cert_path": "private/tls/server.crt",
+  "tls_key_path": "private/tls/server.key",
+  "collector_interval_s": 300,
+  "auto_backup_every": 12,
+  "strict_stop_anomaly": true
+}

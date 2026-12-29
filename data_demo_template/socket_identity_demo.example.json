@@ -1,0 +1,1178 @@
+{
+  "_warning": "100% FICTIONAL DEMO SOCKET MAP (13 x 10 = 130 sockets).",
+  "schema_version": "demo-sockets-1.0",
+  "is_demo_synthetic": true,
+  "total_sockets": 130,
+  "sockets": [
+    {
+      "socket_id": "DEMO-A-1-S01",
+      "device_id": "DEMO-A-1",
+      "port_no": 1,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 1,
+      "physical_order_from_left": 10,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-1-S02",
+      "device_id": "DEMO-A-1",
+      "port_no": 2,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 2,
+      "physical_order_from_left": 9,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-1-S03",
+      "device_id": "DEMO-A-1",
+      "port_no": 3,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 3,
+      "physical_order_from_left": 8,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-1-S04",
+      "device_id": "DEMO-A-1",
+      "port_no": 4,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 4,
+      "physical_order_from_left": 7,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-1-S05",
+      "device_id": "DEMO-A-1",
+      "port_no": 5,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 5,
+      "physical_order_from_left": 6,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-1-S06",
+      "device_id": "DEMO-A-1",
+      "port_no": 6,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 6,
+      "physical_order_from_left": 5,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-1-S07",
+      "device_id": "DEMO-A-1",
+      "port_no": 7,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 7,
+      "physical_order_from_left": 4,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-1-S08",
+      "device_id": "DEMO-A-1",
+      "port_no": 8,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 8,
+      "physical_order_from_left": 3,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-1-S09",
+      "device_id": "DEMO-A-1",
+      "port_no": 9,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 9,
+      "physical_order_from_left": 2,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-1-S10",
+      "device_id": "DEMO-A-1",
+      "port_no": 10,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 10,
+      "physical_order_from_left": 1,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-2-S01",
+      "device_id": "DEMO-A-2",
+      "port_no": 1,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 1,
+      "physical_order_from_left": 10,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-2-S02",
+      "device_id": "DEMO-A-2",
+      "port_no": 2,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 2,
+      "physical_order_from_left": 9,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-2-S03",
+      "device_id": "DEMO-A-2",
+      "port_no": 3,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 3,
+      "physical_order_from_left": 8,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-2-S04",
+      "device_id": "DEMO-A-2",
+      "port_no": 4,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 4,
+      "physical_order_from_left": 7,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-2-S05",
+      "device_id": "DEMO-A-2",
+      "port_no": 5,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 5,
+      "physical_order_from_left": 6,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-2-S06",
+      "device_id": "DEMO-A-2",
+      "port_no": 6,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 6,
+      "physical_order_from_left": 5,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-2-S07",
+      "device_id": "DEMO-A-2",
+      "port_no": 7,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 7,
+      "physical_order_from_left": 4,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-2-S08",
+      "device_id": "DEMO-A-2",
+      "port_no": 8,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 8,
+      "physical_order_from_left": 3,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-2-S09",
+      "device_id": "DEMO-A-2",
+      "port_no": 9,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 9,
+      "physical_order_from_left": 2,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-2-S10",
+      "device_id": "DEMO-A-2",
+      "port_no": 10,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 10,
+      "physical_order_from_left": 1,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-3-S01",
+      "device_id": "DEMO-A-3",
+      "port_no": 1,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 1,
+      "physical_order_from_left": 10,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-3-S02",
+      "device_id": "DEMO-A-3",
+      "port_no": 2,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 2,
+      "physical_order_from_left": 9,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-3-S03",
+      "device_id": "DEMO-A-3",
+      "port_no": 3,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 3,
+      "physical_order_from_left": 8,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-3-S04",
+      "device_id": "DEMO-A-3",
+      "port_no": 4,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 4,
+      "physical_order_from_left": 7,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-3-S05",
+      "device_id": "DEMO-A-3",
+      "port_no": 5,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 5,
+      "physical_order_from_left": 6,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-3-S06",
+      "device_id": "DEMO-A-3",
+      "port_no": 6,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 6,
+      "physical_order_from_left": 5,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-3-S07",
+      "device_id": "DEMO-A-3",
+      "port_no": 7,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 7,
+      "physical_order_from_left": 4,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-3-S08",
+      "device_id": "DEMO-A-3",
+      "port_no": 8,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 8,
+      "physical_order_from_left": 3,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-3-S09",
+      "device_id": "DEMO-A-3",
+      "port_no": 9,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 9,
+      "physical_order_from_left": 2,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-A-3-S10",
+      "device_id": "DEMO-A-3",
+      "port_no": 10,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 10,
+      "physical_order_from_left": 1,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M3-S01",
+      "device_id": "DEMO-B-M3",
+      "port_no": 1,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 1,
+      "physical_order_from_left": 10,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M3-S02",
+      "device_id": "DEMO-B-M3",
+      "port_no": 2,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 2,
+      "physical_order_from_left": 9,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M3-S03",
+      "device_id": "DEMO-B-M3",
+      "port_no": 3,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 3,
+      "physical_order_from_left": 8,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M3-S04",
+      "device_id": "DEMO-B-M3",
+      "port_no": 4,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 4,
+      "physical_order_from_left": 7,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M3-S05",
+      "device_id": "DEMO-B-M3",
+      "port_no": 5,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 5,
+      "physical_order_from_left": 6,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M3-S06",
+      "device_id": "DEMO-B-M3",
+      "port_no": 6,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 6,
+      "physical_order_from_left": 5,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M3-S07",
+      "device_id": "DEMO-B-M3",
+      "port_no": 7,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 7,
+      "physical_order_from_left": 4,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M3-S08",
+      "device_id": "DEMO-B-M3",
+      "port_no": 8,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 8,
+      "physical_order_from_left": 3,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M3-S09",
+      "device_id": "DEMO-B-M3",
+      "port_no": 9,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 9,
+      "physical_order_from_left": 2,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M3-S10",
+      "device_id": "DEMO-B-M3",
+      "port_no": 10,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 10,
+      "physical_order_from_left": 1,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M4-S01",
+      "device_id": "DEMO-B-M4",
+      "port_no": 1,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 1,
+      "physical_order_from_left": 10,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M4-S02",
+      "device_id": "DEMO-B-M4",
+      "port_no": 2,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 2,
+      "physical_order_from_left": 9,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M4-S03",
+      "device_id": "DEMO-B-M4",
+      "port_no": 3,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 3,
+      "physical_order_from_left": 8,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M4-S04",
+      "device_id": "DEMO-B-M4",
+      "port_no": 4,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 4,
+      "physical_order_from_left": 7,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M4-S05",
+      "device_id": "DEMO-B-M4",
+      "port_no": 5,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 5,
+      "physical_order_from_left": 6,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M4-S06",
+      "device_id": "DEMO-B-M4",
+      "port_no": 6,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 6,
+      "physical_order_from_left": 5,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M4-S07",
+      "device_id": "DEMO-B-M4",
+      "port_no": 7,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 7,
+      "physical_order_from_left": 4,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M4-S08",
+      "device_id": "DEMO-B-M4",
+      "port_no": 8,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 8,
+      "physical_order_from_left": 3,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M4-S09",
+      "device_id": "DEMO-B-M4",
+      "port_no": 9,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 9,
+      "physical_order_from_left": 2,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M4-S10",
+      "device_id": "DEMO-B-M4",
+      "port_no": 10,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 10,
+      "physical_order_from_left": 1,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M1-S01",
+      "device_id": "DEMO-B-M1",
+      "port_no": 1,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 1,
+      "physical_order_from_left": 10,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M1-S02",
+      "device_id": "DEMO-B-M1",
+      "port_no": 2,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 2,
+      "physical_order_from_left": 9,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M1-S03",
+      "device_id": "DEMO-B-M1",
+      "port_no": 3,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 3,
+      "physical_order_from_left": 8,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M1-S04",
+      "device_id": "DEMO-B-M1",
+      "port_no": 4,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 4,
+      "physical_order_from_left": 7,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M1-S05",
+      "device_id": "DEMO-B-M1",
+      "port_no": 5,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 5,
+      "physical_order_from_left": 6,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M1-S06",
+      "device_id": "DEMO-B-M1",
+      "port_no": 6,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 6,
+      "physical_order_from_left": 5,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M1-S07",
+      "device_id": "DEMO-B-M1",
+      "port_no": 7,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 7,
+      "physical_order_from_left": 4,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M1-S08",
+      "device_id": "DEMO-B-M1",
+      "port_no": 8,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 8,
+      "physical_order_from_left": 3,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M1-S09",
+      "device_id": "DEMO-B-M1",
+      "port_no": 9,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 9,
+      "physical_order_from_left": 2,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M1-S10",
+      "device_id": "DEMO-B-M1",
+      "port_no": 10,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 10,
+      "physical_order_from_left": 1,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M2-S01",
+      "device_id": "DEMO-B-M2",
+      "port_no": 1,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 1,
+      "physical_order_from_left": 10,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M2-S02",
+      "device_id": "DEMO-B-M2",
+      "port_no": 2,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 2,
+      "physical_order_from_left": 9,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M2-S03",
+      "device_id": "DEMO-B-M2",
+      "port_no": 3,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 3,
+      "physical_order_from_left": 8,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M2-S04",
+      "device_id": "DEMO-B-M2",
+      "port_no": 4,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 4,
+      "physical_order_from_left": 7,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M2-S05",
+      "device_id": "DEMO-B-M2",
+      "port_no": 5,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 5,
+      "physical_order_from_left": 6,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M2-S06",
+      "device_id": "DEMO-B-M2",
+      "port_no": 6,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 6,
+      "physical_order_from_left": 5,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M2-S07",
+      "device_id": "DEMO-B-M2",
+      "port_no": 7,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 7,
+      "physical_order_from_left": 4,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M2-S08",
+      "device_id": "DEMO-B-M2",
+      "port_no": 8,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 8,
+      "physical_order_from_left": 3,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M2-S09",
+      "device_id": "DEMO-B-M2",
+      "port_no": 9,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 9,
+      "physical_order_from_left": 2,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-M2-S10",
+      "device_id": "DEMO-B-M2",
+      "port_no": 10,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 10,
+      "physical_order_from_left": 1,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-6-S01",
+      "device_id": "DEMO-B-6",
+      "port_no": 1,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 1,
+      "physical_order_from_left": 10,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-6-S02",
+      "device_id": "DEMO-B-6",
+      "port_no": 2,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 2,
+      "physical_order_from_left": 9,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-6-S03",
+      "device_id": "DEMO-B-6",
+      "port_no": 3,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 3,
+      "physical_order_from_left": 8,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-6-S04",
+      "device_id": "DEMO-B-6",
+      "port_no": 4,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 4,
+      "physical_order_from_left": 7,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-6-S05",
+      "device_id": "DEMO-B-6",
+      "port_no": 5,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 5,
+      "physical_order_from_left": 6,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-6-S06",
+      "device_id": "DEMO-B-6",
+      "port_no": 6,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 6,
+      "physical_order_from_left": 5,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-6-S07",
+      "device_id": "DEMO-B-6",
+      "port_no": 7,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 7,
+      "physical_order_from_left": 4,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-6-S08",
+      "device_id": "DEMO-B-6",
+      "port_no": 8,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 8,
+      "physical_order_from_left": 3,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-6-S09",
+      "device_id": "DEMO-B-6",
+      "port_no": 9,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 9,
+      "physical_order_from_left": 2,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-6-S10",
+      "device_id": "DEMO-B-6",
+      "port_no": 10,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 10,
+      "physical_order_from_left": 1,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-5-S01",
+      "device_id": "DEMO-B-5",
+      "port_no": 1,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 1,
+      "physical_order_from_left": 10,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-5-S02",
+      "device_id": "DEMO-B-5",
+      "port_no": 2,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 2,
+      "physical_order_from_left": 9,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-5-S03",
+      "device_id": "DEMO-B-5",
+      "port_no": 3,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 3,
+      "physical_order_from_left": 8,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-5-S04",
+      "device_id": "DEMO-B-5",
+      "port_no": 4,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 4,
+      "physical_order_from_left": 7,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-5-S05",
+      "device_id": "DEMO-B-5",
+      "port_no": 5,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 5,
+      "physical_order_from_left": 6,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-5-S06",
+      "device_id": "DEMO-B-5",
+      "port_no": 6,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 6,
+      "physical_order_from_left": 5,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-5-S07",
+      "device_id": "DEMO-B-5",
+      "port_no": 7,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 7,
+      "physical_order_from_left": 4,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-5-S08",
+      "device_id": "DEMO-B-5",
+      "port_no": 8,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 8,
+      "physical_order_from_left": 3,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-5-S09",
+      "device_id": "DEMO-B-5",
+      "port_no": 9,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 9,
+      "physical_order_from_left": 2,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-5-S10",
+      "device_id": "DEMO-B-5",
+      "port_no": 10,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 10,
+      "physical_order_from_left": 1,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-4-S01",
+      "device_id": "DEMO-B-4",
+      "port_no": 1,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 1,
+      "physical_order_from_left": 10,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-4-S02",
+      "device_id": "DEMO-B-4",
+      "port_no": 2,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 2,
+      "physical_order_from_left": 9,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-4-S03",
+      "device_id": "DEMO-B-4",
+      "port_no": 3,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 3,
+      "physical_order_from_left": 8,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-4-S04",
+      "device_id": "DEMO-B-4",
+      "port_no": 4,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 4,
+      "physical_order_from_left": 7,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-4-S05",
+      "device_id": "DEMO-B-4",
+      "port_no": 5,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 5,
+      "physical_order_from_left": 6,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-4-S06",
+      "device_id": "DEMO-B-4",
+      "port_no": 6,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 6,
+      "physical_order_from_left": 5,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-4-S07",
+      "device_id": "DEMO-B-4",
+      "port_no": 7,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 7,
+      "physical_order_from_left": 4,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-4-S08",
+      "device_id": "DEMO-B-4",
+      "port_no": 8,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 8,
+      "physical_order_from_left": 3,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-4-S09",
+      "device_id": "DEMO-B-4",
+      "port_no": 9,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 9,
+      "physical_order_from_left": 2,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-4-S10",
+      "device_id": "DEMO-B-4",
+      "port_no": 10,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 10,
+      "physical_order_from_left": 1,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-3-S01",
+      "device_id": "DEMO-B-3",
+      "port_no": 1,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 1,
+      "physical_order_from_left": 10,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-3-S02",
+      "device_id": "DEMO-B-3",
+      "port_no": 2,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 2,
+      "physical_order_from_left": 9,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-3-S03",
+      "device_id": "DEMO-B-3",
+      "port_no": 3,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 3,
+      "physical_order_from_left": 8,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-3-S04",
+      "device_id": "DEMO-B-3",
+      "port_no": 4,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 4,
+      "physical_order_from_left": 7,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-3-S05",
+      "device_id": "DEMO-B-3",
+      "port_no": 5,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 5,
+      "physical_order_from_left": 6,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-3-S06",
+      "device_id": "DEMO-B-3",
+      "port_no": 6,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 6,
+      "physical_order_from_left": 5,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-3-S07",
+      "device_id": "DEMO-B-3",
+      "port_no": 7,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 7,
+      "physical_order_from_left": 4,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-3-S08",
+      "device_id": "DEMO-B-3",
+      "port_no": 8,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 8,
+      "physical_order_from_left": 3,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-3-S09",
+      "device_id": "DEMO-B-3",
+      "port_no": 9,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 9,
+      "physical_order_from_left": 2,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-3-S10",
+      "device_id": "DEMO-B-3",
+      "port_no": 10,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 10,
+      "physical_order_from_left": 1,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-2-S01",
+      "device_id": "DEMO-B-2",
+      "port_no": 1,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 1,
+      "physical_order_from_left": 10,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-2-S02",
+      "device_id": "DEMO-B-2",
+      "port_no": 2,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 2,
+      "physical_order_from_left": 9,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-2-S03",
+      "device_id": "DEMO-B-2",
+      "port_no": 3,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 3,
+      "physical_order_from_left": 8,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-2-S04",
+      "device_id": "DEMO-B-2",
+      "port_no": 4,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 4,
+      "physical_order_from_left": 7,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-2-S05",
+      "device_id": "DEMO-B-2",
+      "port_no": 5,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 5,
+      "physical_order_from_left": 6,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-2-S06",
+      "device_id": "DEMO-B-2",
+      "port_no": 6,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 6,
+      "physical_order_from_left": 5,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-2-S07",
+      "device_id": "DEMO-B-2",
+      "port_no": 7,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 7,
+      "physical_order_from_left": 4,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-2-S08",
+      "device_id": "DEMO-B-2",
+      "port_no": 8,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 8,
+      "physical_order_from_left": 3,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-2-S09",
+      "device_id": "DEMO-B-2",
+      "port_no": 9,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 9,
+      "physical_order_from_left": 2,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-2-S10",
+      "device_id": "DEMO-B-2",
+      "port_no": 10,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 10,
+      "physical_order_from_left": 1,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-1-S01",
+      "device_id": "DEMO-B-1",
+      "port_no": 1,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 1,
+      "physical_order_from_left": 10,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-1-S02",
+      "device_id": "DEMO-B-1",
+      "port_no": 2,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 2,
+      "physical_order_from_left": 9,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-1-S03",
+      "device_id": "DEMO-B-1",
+      "port_no": 3,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 3,
+      "physical_order_from_left": 8,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-1-S04",
+      "device_id": "DEMO-B-1",
+      "port_no": 4,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 4,
+      "physical_order_from_left": 7,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-1-S05",
+      "device_id": "DEMO-B-1",
+      "port_no": 5,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 5,
+      "physical_order_from_left": 6,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-1-S06",
+      "device_id": "DEMO-B-1",
+      "port_no": 6,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 6,
+      "physical_order_from_left": 5,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-1-S07",
+      "device_id": "DEMO-B-1",
+      "port_no": 7,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 7,
+      "physical_order_from_left": 4,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-1-S08",
+      "device_id": "DEMO-B-1",
+      "port_no": 8,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 8,
+      "physical_order_from_left": 3,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-1-S09",
+      "device_id": "DEMO-B-1",
+      "port_no": 9,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 9,
+      "physical_order_from_left": 2,
+      "is_demo_synthetic": true
+    },
+    {
+      "socket_id": "DEMO-B-1-S10",
+      "device_id": "DEMO-B-1",
+      "port_no": 10,
+      "physical_direction": "front_view_right_to_left",
+      "physical_order_from_right": 10,
+      "physical_order_from_left": 1,
+      "is_demo_synthetic": true
+    }
+  ]
+}
