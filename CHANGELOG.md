@@ -3,6 +3,12 @@
 All notable changes to the public `ECNU-Charger` codebase are documented here.
 (Internal deployment logs, real device codes, personal IPs, and screenshots are intentionally excluded.)
 
+## [1.0.0] - 2026-12-29
+### Released
+- Promoted `ECNU-Charger` to formal **`v1.0.0`** under the **MIT License** after completing standalone Windows verification (no IDE, no desktop VPN; 6 consecutive `13/13` cycles after transient first-cycle UI timing errors failed closed and auto-recovered cleanly).
+- Includes isolated `DEMO_SIMULATION` mode (`START_DEMO.bat`), Schema v5 additive model with banned-code triggers, hardened optional HTTPS + `scrypt` dashboard, IPC hard timeouts (`15s`/`2s`), bounded `hit_other_window` retries, startup preflight & directory-ownership guards, global environment short-circuiting, and `20/20` public automated tests.
+- Known notes: optional bounded retry for transient `expected_modal_got_home` / `RETURN_HOME_FAILED` UI timing glitches may be added in `v1.0.1`; iPad landscape UI refresh and off-campus iPad + VPN remain `NOT_TESTED`.
+
 ## [1.0.0-rc3] - 2026-12-29
 ### Fixed
 - **Startup preflight & isolation guards (`tools/server.py`, `tools/monitor_ctl.py`, `START_LOCAL_MONITOR.bat`, `START_MONITOR.bat`)**:

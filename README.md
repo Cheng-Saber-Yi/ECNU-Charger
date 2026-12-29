@@ -47,7 +47,8 @@ python -m unittest discover -s tests -v
 - 安全策略：[SECURITY.md](SECURITY.md)
 - 开源许可证：[MIT License](LICENSE)
 
-## Release Status (`v1.0.0-rc3`)
+## Release Status (`v1.0.0`)
 - Licensed under the [MIT License](LICENSE).
 - All sensitive deployment artifacts (real QR codes, `private/`, databases, TLS keys, IPs, screenshots, logs) are strictly excluded.
-- Pending items before final `v1.0.0` tag: (1) manual 3-cycle standalone live verification with desktop VPN turned off, (2) maintainer approval to create remote repository and publish.
+- Standalone Windows operation verified (6 consecutive `13/13` cycles, 30+ minutes unattended without IDE or desktop VPN; transient first-cycle UI focus/modal glitches fail closed with zero bad writes and auto-recovered on subsequent cycles).
+- Known non-blocking note: iPad landscape layout of the refreshed UI and off-campus iPad + VPN access remain `NOT_TESTED`.
