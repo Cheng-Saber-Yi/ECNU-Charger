@@ -3,6 +3,15 @@
 All notable changes to the public `ECNU-Charger` codebase are documented here.
 (Internal deployment logs, real device codes, personal IPs, and screenshots are intentionally excluded.)
 
+## [1.0.0-rc3] - 2026-12-29
+### Fixed
+- **Startup preflight & isolation guards (`tools/server.py`, `tools/monitor_ctl.py`, `START_LOCAL_MONITOR.bat`, `START_MONITOR.bat`)**:
+  - `server.py` refuses to bind its port if the target SQLite database is missing (eliminating zombie `database_not_found` listeners).
+  - `monitor_ctl.py` partitions running processes by exact `<root>\tools\` path (preventing nested RC/staging processes from hijacking production), verifies DB health and `PRODUCTION_WRITE_ENABLED`, verifies the target window is found/visible/not minimized/logged in before launching the collector, and checks `/api/v5/overview` after startup.
+  - `START_LOCAL_MONITOR.bat` clears inherited `ECNU_*` env vars, prints resolved `Project Root`, and propagates non-zero exit codes cleanly.
+  - `round46_scheduler.py` short-circuits immediately on global window/environment failures (e.g. `window_minimized`) instead of failing all 13 devices sequentially.
+- Added `tests/test_startup_guards.py` (8 regression tests; public suite now `20/20`).
+
 ## [1.0.0-rc2] - 2026-12-29
 ### Changed
 - Adopted the **MIT License** (`LICENSE`, `pyproject.toml`) and removed `LICENSE.PROPOSAL.md`.

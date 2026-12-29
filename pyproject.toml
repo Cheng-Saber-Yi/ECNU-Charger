@@ -1,6 +1,6 @@
 [project]
 name = "ecnu-charger"
-version = "1.0.0rc2"
+version = "1.0.0rc3"
 description = "Independent read-only campus EV charger occupancy monitor with Schema v5, demo mode, and HTTPS dashboard."
 readme = "README.md"
 license = "MIT"

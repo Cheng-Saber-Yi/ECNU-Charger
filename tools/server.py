@@ -1334,6 +1334,12 @@ def main():
     TLS_ENABLED = bool(cfg["tls_enabled"])
     AUTH_CONFIG = load_auth_config(cfg["auth_config_path"]) if AUTH_ENABLED else None
 
+    db_path = _get_real_db_path()
+    if "--allow-missing-db" not in sys.argv and not os.path.isfile(db_path):
+        print(f"[ERROR] Database not found: {db_path}")
+        print("[ERROR] Refusing to bind port without a valid SQLite database (use START_DEMO.bat for demo mode).")
+        sys.exit(2)
+
     ssl_ctx = None
     if TLS_ENABLED:
         ssl_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

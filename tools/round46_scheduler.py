@@ -145,6 +145,24 @@ def _load_checkpoint(cp_path: Path, run_id: str) -> set[str]:
     return set()
 
 
+GLOBAL_ENV_ERROR_TOKENS = (
+    "window_minimized",
+    "window_not_visible",
+    "login_expired",
+    "no_target_window",
+    "session_not_found",
+    "window_lost",
+)
+
+
+def _match_global_env_error(err_text: Any) -> Optional[str]:
+    s = str(err_text or "").lower()
+    for tok in GLOBAL_ENV_ERROR_TOKENS:
+        if tok in s:
+            return tok
+    return None
+
+
 def _save_checkpoint(cp_path: Path, run_id: str, completed: List[str]) -> None:
     cp_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = cp_path.with_suffix(".tmp")
@@ -281,6 +299,13 @@ def run_one_cycle(
             results.append({"device_id": did, "write_error": msg, "fetch_status": "STOPPED"})
 
         _save_checkpoint(checkpoint_path, run_id, sorted(set(completed_list)))
+        env_tok = _match_global_env_error(obs.get("error"))
+        if env_tok:
+            halted_reason = f"ENV_PRECONDITION_FAILED:{env_tok}"
+            _emit_alert(alert_log, "CRITICAL", "CYCLE_HALTED_ENV", did, halted_reason)
+            if logger:
+                logger.error(f"run={run_id} dev={did} cycle_short_circuited reason={halted_reason}")
+            break
         if obs.get("status") in ("SAFETY_ABORT", "IDENTITY_MISMATCH"):
             halted_reason = f"{obs.get('status')}:{did}"
             _emit_alert(alert_log, "CRITICAL", "CYCLE_HALTED", did, halted_reason)
@@ -316,6 +341,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     target_db = Path(args.target_db) if args.target_db else (DEFAULT_PROD_DB if args.prod else DEFAULT_SHADOW_DB)
     allow_prod = bool(args.prod and args.allow_prod_write)
     r46w.assert_write_allowed(target_db, allow_prod=allow_prod)
+    if args.live and not target_db.is_file():
+        print(f"[ERROR] Target DB not found: {target_db}", file=sys.stderr)
+        return 2
 
     if not args.live:
         print(json.dumps({

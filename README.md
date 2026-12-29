@@ -47,7 +47,7 @@ python -m unittest discover -s tests -v
 - 安全策略：[SECURITY.md](SECURITY.md)
 - 开源许可证：[MIT License](LICENSE)
 
-## Release Status (`v1.0.0-rc2`)
+## Release Status (`v1.0.0-rc3`)
 - Licensed under the [MIT License](LICENSE).
 - All sensitive deployment artifacts (real QR codes, `private/`, databases, TLS keys, IPs, screenshots, logs) are strictly excluded.
 - Pending items before final `v1.0.0` tag: (1) manual 3-cycle standalone live verification with desktop VPN turned off, (2) maintainer approval to create remote repository and publish.

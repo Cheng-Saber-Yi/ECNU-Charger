@@ -31,6 +31,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -260,21 +261,70 @@ def _check_power_and_window() -> Dict[str, Any]:
     return res
 
 
-def _db_health() -> Dict[str, Any]:
-    if not PROD_DB.is_file():
-        return {"ok": False, "error": "prod_db_missing"}
-    uri = "file:" + quote(PROD_DB.resolve().as_posix(), safe="/:") + "?mode=ro&immutable=1"
+def _normalize_cmd(cmd: Any) -> str:
+    return str(cmd or "").replace("/", "\\").lower()
+
+
+def partition_processes_by_root(procs: List[Dict[str, Any]], root: Path = ROOT) -> tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Split matching python processes into (same_project_root, foreign_project_root).
+
+    Matches exact '<root>\\tools\\' so nested subdirectories like '<root>\\release_candidate\\...\\tools\\'
+    are strictly classified as FOREIGN processes!
+    """
+    tools_norm = str((root / "tools").resolve()).replace("/", "\\").rstrip("\\").lower() + "\\"
+    same: List[Dict[str, Any]] = []
+    foreign: List[Dict[str, Any]] = []
+    for p in procs:
+        cl = _normalize_cmd(p.get("CommandLine"))
+        if tools_norm in cl:
+            same.append(p)
+        else:
+            foreign.append(p)
+    return same, foreign
+
+
+def _is_port_listening(port: int) -> bool:
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.settimeout(0.8)
+    try:
+        s.connect(("127.0.0.1", int(port)))
+        return True
+    except OSError:
+        return False
+    finally:
+        s.close()
+
+
+def _is_prod_write_enabled() -> bool:
+    try:
+        import round46_prod_writer as r46w  # noqa: E402
+        return bool(getattr(r46w, "PRODUCTION_WRITE_ENABLED", False))
+    except Exception:
+        return False
+
+
+def _db_health(db_path: Optional[Path] = None) -> Dict[str, Any]:
+    target = Path(db_path) if db_path is not None else Path(os.environ.get("ECNU_DB") or PROD_DB)
+    if not target.is_file():
+        return {"ok": False, "path": str(target), "error": "prod_db_missing"}
+    uri = "file:" + quote(target.resolve().as_posix(), safe="/:") + "?mode=ro&immutable=1"
     c = sqlite3.connect(uri, uri=True, timeout=5.0)
     try:
         ic = [r[0] for r in c.execute("PRAGMA integrity_check").fetchall()]
         fk = len(c.execute("PRAGMA foreign_key_check").fetchall())
-        snaps = c.execute("SELECT COUNT(*) FROM snapshots").fetchone()[0]
-        last_cap = c.execute("SELECT MAX(captured_at) FROM snapshots WHERE fetch_status='SUCCESS' AND is_historical=0").fetchone()[0]
+        has_sm = bool(c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations'").fetchone())
+        schema_ver = c.execute("SELECT COALESCE(MAX(version), 0) FROM schema_migrations").fetchone()[0] if has_sm else 0
+        snaps = c.execute("SELECT COUNT(*) FROM snapshots").fetchone()[0] if has_sm else 0
+        last_cap = c.execute("SELECT MAX(captured_at) FROM snapshots WHERE fetch_status='SUCCESS' AND is_historical=0").fetchone()[0] if schema_ver >= 5 else None
+    except Exception as exc:
+        return {"ok": False, "path": str(target), "error": _mask_digits(exc)}
     finally:
         c.close()
     return {
-        "ok": (ic == ["ok"] and fk == 0),
-        "size_bytes": PROD_DB.stat().st_size,
+        "ok": (ic == ["ok"] and fk == 0 and schema_ver >= 5),
+        "path": str(target),
+        "size_bytes": target.stat().st_size,
+        "schema_version": schema_ver,
         "integrity_check": ic,
         "foreign_key_issues": fk,
         "snapshots": snaps,
@@ -304,8 +354,8 @@ def _build_status(config_path: Path) -> Dict[str, Any]:
     port = int(cfg.get("port", 8765))
     net = detect_campus_network()
     drift = check_dhcp_drift(cfg, net)
-    srv_procs = find_running_processes(r"tools[\\/]+server\.py")
-    col_procs = find_running_processes(r"tools[\\/]+round46_scheduler\.py")
+    srv_procs, srv_foreign = partition_processes_by_root(find_running_processes(r"tools[\\/]+server\.py"))
+    col_procs, col_foreign = partition_processes_by_root(find_running_processes(r"tools[\\/]+round46_scheduler\.py"))
     col_hb = None
     if COLLECTOR_STATUS_FILE.is_file():
         try:
@@ -325,12 +375,14 @@ def _build_status(config_path: Path) -> Dict[str, Any]:
         "server": {
             "running": len(srv_procs) > 0,
             "pids": [p["ProcessId"] for p in srv_procs],
+            "foreign_pids": [p["ProcessId"] for p in srv_foreign],
             "pid_file": _read_pid_file(SERVER_PID_FILE),
-            "health": _http_health(port) if srv_procs else {"ok": False},
+            "health": _http_health(port) if (srv_procs or srv_foreign) else {"ok": False},
         },
         "collector": {
             "running": len(col_procs) > 0,
             "pids": [p["ProcessId"] for p in col_procs],
+            "foreign_pids": [p["ProcessId"] for p in col_foreign],
             "pid_file": _read_pid_file(COLLECTOR_PID_FILE),
             "heartbeat": col_hb,
         },
@@ -369,6 +421,31 @@ def _spawn_detached(cmd: List[str], env: Dict[str, str], log_file: Path) -> int:
         lf.close()
 
 
+def _overview_db_ok(port: int, scheme: str = "http") -> Dict[str, Any]:
+    try:
+        url = f"{scheme}://127.0.0.1:{port}/api/v5/overview"
+        if scheme == "https":
+            import ssl
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+            req = urllib.request.urlopen(url, timeout=3.0, context=ctx)
+        else:
+            req = urllib.request.urlopen(url, timeout=3.0)
+        with req as r:
+            body = json.loads(r.read().decode("utf-8"))
+        if body.get("error"):
+            return {"ok": False, "error": body.get("error")}
+        return {"ok": True, "db_name": body.get("db_name"), "is_demo": body.get("is_demo", False)}
+    except urllib.error.HTTPError as he:
+        # 401 is expected in remote auth-enabled mode (DB preflight already verified!)
+        if he.code == 401:
+            return {"ok": True, "auth_required": True}
+        return {"ok": False, "error": f"http_{he.code}"}
+    except Exception as exc:
+        return {"ok": False, "error": type(exc).__name__}
+
+
 def cmd_start(args: argparse.Namespace) -> int:
     cfg_path = Path(args.config)
     cfg = load_config(cfg_path)
@@ -376,14 +453,69 @@ def cmd_start(args: argparse.Namespace) -> int:
     port = int(cfg.get("port", 8765))
     component = args.component
 
+    # Preflight 1: Target database check BEFORE launching either server or collector.
+    env_db = (os.environ.get("ECNU_DB") or "").strip()
+    target_db = Path(env_db) if env_db else PROD_DB
+    if component in ("all", "collector") and env_db and target_db.name.lower().startswith("demo"):
+        print(f"[ERROR] 检测到 ECNU_DB 指向演示库 ({target_db.name})，禁止启动生产采集器！请清空 ECNU_DB。", file=sys.stderr)
+        return 15
+    if component in ("all", "collector") and not _is_prod_write_enabled():
+        print(
+            "[ERROR] 当前目录为脱敏发布候选/模板目录（PRODUCTION_WRITE_ENABLED=False），"
+            "禁止在此启动生产采集或生产看板。体验演示请运行 START_DEMO.bat，实机采集请切换到原始生产项目目录。",
+            file=sys.stderr,
+        )
+        return 11
+    dbh = _db_health(target_db)
+    if not dbh.get("ok"):
+        print(f"[ERROR] 目标数据库预检失败，拒绝启动服务/采集器: {json.dumps(dbh, ensure_ascii=False)}", file=sys.stderr)
+        return 10
+
+    # Preflight 2: Reject foreign-root processes or port conflict before spawning anything.
+    existing_srv, foreign_srv = partition_processes_by_root(find_running_processes(r"tools[\\/]+server\.py"))
+    existing_col, foreign_col = partition_processes_by_root(find_running_processes(r"tools[\\/]+round46_scheduler\.py"))
+    if component in ("all", "server") and foreign_srv:
+        print(
+            f"[ERROR] 检测到其他目录的 server.py 正在占用服务（PID={[p['ProcessId'] for p in foreign_srv]}），"
+            "拒绝启动或错误复用！请先停止冲突进程。",
+            file=sys.stderr,
+        )
+        return 12
+    if component in ("all", "collector") and foreign_col:
+        print(
+            f"[ERROR] 检测到其他目录的 round46_scheduler.py 正在运行（PID={[p['ProcessId'] for p in foreign_col]}），"
+            "拒绝并发启动！",
+            file=sys.stderr,
+        )
+        return 12
+    if component in ("all", "server") and not existing_srv and _is_port_listening(port):
+        print(f"[ERROR] 端口 127.0.0.1:{port} 已被其他进程占用，拒绝启动。", file=sys.stderr)
+        return 13
+
+    # Preflight 3: Fail fast if 麦希充 window is missing, minimized, hidden, or logged out (before spawning anything).
+    if component in ("all", "collector") and not args.dry_run and not getattr(args, "skip_window_check", False):
+        mw = _check_power_and_window().get("maxichong_window") or {}
+        if not mw.get("found"):
+            print(f"[ERROR] 未检测到麦希充小程序窗口（{mw.get('error') or 'not_found'}），已阻止启动无效采集。", file=sys.stderr)
+            return 14
+        if mw.get("is_minimized"):
+            print("[ERROR] 麦希充小程序窗口当前处于最小化状态！请先将其还原至主屏幕可见区域（底边在任务栏上方），再重新运行 START_LOCAL_MONITOR.bat。", file=sys.stderr)
+            return 14
+        if mw.get("is_visible") is False:
+            print("[ERROR] 麦希充小程序窗口当前不可见，已阻止启动无效采集。", file=sys.stderr)
+            return 14
+        if mw.get("login_expired"):
+            print("[ERROR] 麦希充小程序登录已过期，请重新登录后再启动。", file=sys.stderr)
+            return 14
+
     if component in ("all", "server"):
-        existing_srv = find_running_processes(r"tools[\\/]+server\.py")
         if existing_srv:
-            print(json.dumps({"server": "already_running", "pids": [p["ProcessId"] for p in existing_srv]}, ensure_ascii=False))
+            print(json.dumps({"server": "already_running", "project_root": str(ROOT), "db_path": str(target_db), "pids": [p["ProcessId"] for p in existing_srv]}, ensure_ascii=False))
         else:
             env = os.environ.copy()
             env["ECNU_PORT"] = str(port)
             env["ECNU_PID_FILE"] = str(SERVER_PID_FILE)
+            env["ECNU_DB"] = str(target_db.resolve())
             for k in ("ECNU_HOST", "ECNU_HOSTS", "ECNU_ALLOW_IPS", "ECNU_AUTH_ENABLED", "ECNU_AUTH_CONFIG", "ECNU_TLS_CERT", "ECNU_TLS_KEY", "ECNU_REMOTE_MODE"):
                 env.pop(k, None)
 
@@ -419,17 +551,21 @@ def cmd_start(args: argparse.Namespace) -> int:
                 env["ECNU_REMOTE_MODE"] = "1"
 
             if args.dry_run:
-                print(json.dumps({"dry_run": True, "component": "server", "mode": mode, "hosts": env.get("ECNU_HOSTS", "127.0.0.1"), "port": port}, ensure_ascii=False))
+                print(json.dumps({"dry_run": True, "component": "server", "project_root": str(ROOT), "db_path": str(target_db), "mode": mode, "hosts": env.get("ECNU_HOSTS", "127.0.0.1"), "port": port}, ensure_ascii=False))
             else:
                 pid = _spawn_detached([sys.executable, "-u", str(TOOLS_DIR / "server.py")], env, SERVER_LOG_FILE)
                 time.sleep(1.5)
                 hp = _http_health(port)
-                print(json.dumps({"server": "started" if hp.get("ok") else "check_log", "pid": pid, "mode": mode, "health": hp, "log": str(SERVER_LOG_FILE)}, ensure_ascii=False))
+                ov = _overview_db_ok(port, hp.get("scheme", "http")) if hp.get("ok") else {"ok": False, "error": "health_failed"}
+                ok_srv = bool(hp.get("ok") and ov.get("ok"))
+                print(json.dumps({"server": "started" if ok_srv else "check_log", "pid": pid, "project_root": str(ROOT), "db_path": str(target_db), "mode": mode, "health": hp, "overview_check": ov, "log": str(SERVER_LOG_FILE)}, ensure_ascii=False))
+                if not ok_srv:
+                    print("[ERROR] HTTP 服务启动自检失败，已中止后续采集器启动。", file=sys.stderr)
+                    return 16
 
     if component in ("all", "collector"):
-        existing_col = find_running_processes(r"tools[\\/]+round46_scheduler\.py")
         if existing_col:
-            print(json.dumps({"collector": "already_running", "pids": [p["ProcessId"] for p in existing_col]}, ensure_ascii=False))
+            print(json.dumps({"collector": "already_running", "project_root": str(ROOT), "pids": [p["ProcessId"] for p in existing_col]}, ensure_ascii=False))
         else:
             cmd = [
                 sys.executable, "-u", str(TOOLS_DIR / "round46_scheduler.py"),
@@ -444,12 +580,14 @@ def cmd_start(args: argparse.Namespace) -> int:
             if cfg.get("strict_stop_anomaly", True):
                 cmd.append("--strict-stop-anomaly")
             if args.dry_run:
-                print(json.dumps({"dry_run": True, "component": "collector", "cmd": cmd}, ensure_ascii=False))
+                print(json.dumps({"dry_run": True, "component": "collector", "project_root": str(ROOT), "db_path": str(target_db), "cmd": cmd}, ensure_ascii=False))
             else:
                 if STOP_FLAG_FILE.exists():
                     STOP_FLAG_FILE.unlink()
-                pid = _spawn_detached(cmd, os.environ.copy(), COLLECTOR_STDOUT_LOG)
-                print(json.dumps({"collector": "started", "pid": pid, "cycles": args.cycles, "log": str(COLLECTOR_STDOUT_LOG)}, ensure_ascii=False))
+                cenv = os.environ.copy()
+                cenv.pop("ECNU_DB", None)
+                pid = _spawn_detached(cmd, cenv, COLLECTOR_STDOUT_LOG)
+                print(json.dumps({"collector": "started", "pid": pid, "project_root": str(ROOT), "cycles": args.cycles, "log": str(COLLECTOR_STDOUT_LOG)}, ensure_ascii=False))
     return 0
 
 
@@ -459,7 +597,7 @@ def cmd_stop(args: argparse.Namespace) -> int:
     out: Dict[str, Any] = {}
 
     if component in ("all", "collector"):
-        col_procs = find_running_processes(r"tools[\\/]+round46_scheduler\.py")
+        col_procs, col_foreign = partition_processes_by_root(find_running_processes(r"tools[\\/]+round46_scheduler\.py"))
         if not col_procs:
             out["collector"] = "not_running"
         else:
@@ -467,10 +605,11 @@ def cmd_stop(args: argparse.Namespace) -> int:
             STOP_FLAG_FILE.write_text(datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), encoding="utf-8")
             deadline = time.monotonic() + wait_s
             while time.monotonic() < deadline:
-                if not find_running_processes(r"tools[\\/]+round46_scheduler\.py"):
+                cur_same, _ = partition_processes_by_root(find_running_processes(r"tools[\\/]+round46_scheduler\.py"))
+                if not cur_same:
                     break
                 time.sleep(1.0)
-            rem = find_running_processes(r"tools[\\/]+round46_scheduler\.py")
+            rem, _ = partition_processes_by_root(find_running_processes(r"tools[\\/]+round46_scheduler\.py"))
             if not rem:
                 out["collector"] = "stopped_gracefully"
                 try:
@@ -479,9 +618,11 @@ def cmd_stop(args: argparse.Namespace) -> int:
                     pass
             else:
                 out["collector"] = {"status": "still_exiting", "pids": [p["ProcessId"] for p in rem], "note": "未强制强杀以保护正在提交的数据库事务，请稍后重试 status/stop。"}
+        if col_foreign:
+            out["collector_foreign_warning"] = {"pids": [p["ProcessId"] for p in col_foreign], "note": "发现其他目录的采集器进程，未自动终止。"}
 
     if component in ("all", "server"):
-        srv_procs = find_running_processes(r"tools[\\/]+server\.py")
+        srv_procs, srv_foreign = partition_processes_by_root(find_running_processes(r"tools[\\/]+server\.py"))
         if not srv_procs:
             out["server"] = "not_running"
         else:
@@ -499,6 +640,8 @@ def cmd_stop(args: argparse.Namespace) -> int:
                 except OSError:
                     pass
             out["server"] = {"stopped_pids": stopped}
+        if srv_foreign:
+            out["server_foreign_warning"] = {"pids": [p["ProcessId"] for p in srv_foreign], "note": "发现其他目录的 server.py 进程，未自动终止，请核对。"}
     print(json.dumps(out, ensure_ascii=False, indent=2))
     return 0
 
@@ -518,6 +661,7 @@ def main(argv=None) -> int:
     p_st.add_argument("--mode", choices=("local_only", "remote"), default=None)
     p_st.add_argument("--cycles", type=int, default=0, help="0 = continuous 5-min polling")
     p_st.add_argument("--dry-run", action="store_true")
+    p_st.add_argument("--skip-window-check", action="store_true")
 
     p_sp = sub.add_parser("stop", help="Gracefully stop collector and/or server")
     p_sp.add_argument("--component", choices=("all", "server", "collector"), default="all")
