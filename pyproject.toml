@@ -11,4 +11,6 @@ dependencies = [
 ]
 
 [project.urls]
-Documentation = "docs/ARCHITECTURE.md"
+Homepage = "https://github.com/Cheng-Saber-Yi/ECNU-Charger"
+Repository = "https://github.com/Cheng-Saber-Yi/ECNU-Charger"
+Documentation = "https://github.com/Cheng-Saber-Yi/ECNU-Charger/blob/main/docs/ARCHITECTURE.md"

@@ -66,10 +66,54 @@ SESSION_COOKIE_NAME = "ecnu_sid"
 # Runtime auth / TLS state (loaded cleanly in main() or by tests)
 AUTH_ENABLED = False
 AUTH_CONFIG = None
+AUTH_CONFIG_PATH = None
+_AUTH_FILE_SIG = None   # (st_mtime_ns, st_size, st_ino)
+_AUTH_CRED_SIG = None   # (credential_version, salt_b64, hash_b64, username)
 TLS_ENABLED = False
 _SESSIONS = {}          # sid -> {"username": str, "expires_at": float, "ip": str}
 _LOGIN_FAILS = {}       # client_ip -> [monotonic_ts, ...]
 _AUTH_LOCK = threading.Lock()
+
+
+def _auth_cred_sig(cfg):
+    if not isinstance(cfg, dict):
+        return None
+    cred = cfg.get("credential") or {}
+    return (
+        int(cfg.get("credential_version") or 1),
+        str(cred.get("salt_b64") or ""),
+        str(cred.get("hash_b64") or ""),
+        str(cfg.get("username") or "owner"),
+    )
+
+
+def _auth_file_sig(path):
+    try:
+        st = os.stat(path)
+        return (st.st_mtime_ns, st.st_size, getattr(st, "st_ino", 0))
+    except OSError:
+        return None
+
+
+def _maybe_reload_auth_config_locked():
+    """Hot-reload auth_config.json on change and invalidate all sessions if credentials rotated."""
+    global AUTH_CONFIG, _AUTH_FILE_SIG, _AUTH_CRED_SIG
+    if not AUTH_ENABLED or not AUTH_CONFIG_PATH:
+        return
+    fsig = _auth_file_sig(AUTH_CONFIG_PATH)
+    if fsig is None or fsig == _AUTH_FILE_SIG:
+        return
+    try:
+        new_cfg = load_auth_config(AUTH_CONFIG_PATH)
+    except Exception:
+        return
+    new_csig = _auth_cred_sig(new_cfg)
+    _AUTH_FILE_SIG = fsig
+    if _AUTH_CRED_SIG is not None and new_csig != _AUTH_CRED_SIG:
+        _SESSIONS.clear()
+        _LOGIN_FAILS.clear()
+    AUTH_CONFIG = new_cfg
+    _AUTH_CRED_SIG = new_csig
 
 LOGIN_HTML = """<!DOCTYPE html>
 <html lang="zh-CN">
@@ -1102,6 +1146,7 @@ class Handler(BaseHTTPRequestHandler):
             return None
         sid = morsel.value
         with _AUTH_LOCK:
+            _maybe_reload_auth_config_locked()
             _prune_sessions()
             sess = _SESSIONS.get(sid)
             if not sess:
@@ -1154,6 +1199,7 @@ class Handler(BaseHTTPRequestHandler):
         max_fails = int((AUTH_CONFIG or {}).get("max_failed_attempts", 5))
         lockout_s = int((AUTH_CONFIG or {}).get("lockout_s", 300))
         with _AUTH_LOCK:
+            _maybe_reload_auth_config_locked()
             recent = [t for t in _LOGIN_FAILS.get(client_ip, []) if now_m - t < lockout_s]
             _LOGIN_FAILS[client_ip] = recent
             if len(recent) >= max_fails:
@@ -1313,7 +1359,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    global ALLOWED_CLIENT_IPS, PORT, AUTH_ENABLED, AUTH_CONFIG, TLS_ENABLED
+    global ALLOWED_CLIENT_IPS, PORT, AUTH_ENABLED, AUTH_CONFIG, AUTH_CONFIG_PATH, _AUTH_FILE_SIG, _AUTH_CRED_SIG, TLS_ENABLED
     cfg = parse_bind_config()
     if "--check-config" in sys.argv:
         print(json.dumps({
@@ -1332,7 +1378,10 @@ def main():
     ALLOWED_CLIENT_IPS = set(cfg["allow_ips"])
     AUTH_ENABLED = bool(cfg["auth_enabled"])
     TLS_ENABLED = bool(cfg["tls_enabled"])
-    AUTH_CONFIG = load_auth_config(cfg["auth_config_path"]) if AUTH_ENABLED else None
+    AUTH_CONFIG_PATH = cfg["auth_config_path"] if AUTH_ENABLED else None
+    AUTH_CONFIG = load_auth_config(AUTH_CONFIG_PATH) if AUTH_ENABLED else None
+    _AUTH_FILE_SIG = _auth_file_sig(AUTH_CONFIG_PATH) if AUTH_ENABLED else None
+    _AUTH_CRED_SIG = _auth_cred_sig(AUTH_CONFIG) if AUTH_ENABLED else None
 
     db_path = _get_real_db_path()
     if "--allow-missing-db" not in sys.argv and not os.path.isfile(db_path):

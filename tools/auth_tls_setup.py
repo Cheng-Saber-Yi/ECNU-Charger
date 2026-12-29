@@ -15,6 +15,7 @@ import base64
 import datetime as dt
 import getpass
 import hashlib
+import hmac
 import ipaddress
 import json
 import os
@@ -65,6 +66,42 @@ def hash_passcode(passcode: str, *, salt_bytes: bytes | None = None) -> dict:
     }
 
 
+def verify_passcode_against_config(passcode: str, auth_cfg: dict) -> bool:
+    cred = (auth_cfg or {}).get("credential") or {}
+    if cred.get("algo") != "scrypt" or not cred.get("salt_b64") or not cred.get("hash_b64") or not passcode:
+        return False
+    salt = base64.b64decode(cred["salt_b64"])
+    expected = base64.b64decode(cred["hash_b64"])
+    dk = hashlib.scrypt(
+        passcode.encode("utf-8"),
+        salt=salt,
+        n=int(cred.get("n", SCRYPT_N)),
+        r=int(cred.get("r", SCRYPT_R)),
+        p=int(cred.get("p", SCRYPT_P)),
+        dklen=len(expected),
+    )
+    return hmac.compare_digest(dk, expected)
+
+
+def _atomic_write_json(path: Path, doc: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    payload = json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
+    try:
+        with tmp.open("w", encoding="utf-8") as f:
+            f.write(payload)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except Exception:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+        raise
+
+
 def write_auth_config(
     passcode: str,
     *,
@@ -72,26 +109,75 @@ def write_auth_config(
     username: str = "owner",
     session_ttl_s: int = 8 * 3600,
     enabled: bool = True,
+    credential_version: int | None = None,
 ) -> dict:
-    path.parent.mkdir(parents=True, exist_ok=True)
+    existing_ver = 0
+    if path.is_file():
+        try:
+            old = json.loads(path.read_text(encoding="utf-8"))
+            existing_ver = int(old.get("credential_version") or 1)
+        except Exception:
+            existing_ver = 1
+    next_ver = int(credential_version) if credential_version is not None else (existing_ver + 1 if existing_ver > 0 else 1)
+    # Hash & validate BEFORE creating/replacing any file so errors keep existing config intact.
+    cred = hash_passcode(passcode)
     rec = {
         "version": "round4.8d-auth-1.0",
+        "credential_version": next_ver,
         "enabled": bool(enabled),
         "username": username.strip() or "owner",
         "session_ttl_s": int(max(300, session_ttl_s)),
         "max_failed_attempts": 5,
         "lockout_s": 300,
-        "credential": hash_passcode(passcode),
+        "credential": cred,
         "updated_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(rec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    tmp.replace(path)
+    _atomic_write_json(path, rec)
     return {
         "path": str(path),
         "enabled": rec["enabled"],
         "username": rec["username"],
         "session_ttl_s": rec["session_ttl_s"],
+        "credential_version": rec["credential_version"],
+    }
+
+
+def change_passcode(
+    current_passcode: str | None,
+    new_passcode: str,
+    *,
+    path: Path = AUTH_CONFIG_PATH,
+    verify_current: bool = True,
+) -> dict:
+    """Safely rotate dashboard passcode in-place without touching TLS certs or DBs.
+
+    - Leaves existing auth_config.json untouched on any validation or verification failure.
+    - Uses fresh random salt + scrypt hash and increments credential_version so running
+      servers immediately invalidate all existing login sessions.
+    """
+    if not path.is_file():
+        raise FileNotFoundError(f"Auth config not found: {path}. Run init-auth first.")
+    old = json.loads(path.read_text(encoding="utf-8"))
+    if verify_current:
+        if not verify_passcode_against_config(current_passcode or "", old):
+            raise PermissionError("Current passcode is incorrect; auth_config.json left unchanged.")
+        if current_passcode and new_passcode == current_passcode:
+            raise ValueError("New passcode must differ from the current passcode.")
+    new_cred = hash_passcode(new_passcode)
+    rec = dict(old)
+    rec["credential"] = new_cred
+    rec["credential_version"] = int(old.get("credential_version") or 1) + 1
+    rec["updated_at"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    _atomic_write_json(path, rec)
+    return {
+        "path": str(path),
+        "updated": True,
+        "username": rec.get("username", "owner"),
+        "credential_version": rec["credential_version"],
+        "updated_at": rec["updated_at"],
+        "tls_certs_touched": False,
+        "database_touched": False,
+        "sessions_invalidated_on_reload": True,
     }
 
 
@@ -222,6 +308,12 @@ def main(argv=None) -> int:
     p_auth.add_argument("--generate-random", action="store_true", help="Generate a 20-char random passcode (displayed ONCE interactively)")
     p_auth.add_argument("--passcode-env", default=None, help="Read passcode from env var (avoids shell arg echo)")
 
+    p_chg = sub.add_parser("change-password", help="Change dashboard passcode without regenerating TLS certs")
+    p_chg.add_argument("--config", default=str(AUTH_CONFIG_PATH))
+    p_chg.add_argument("--current-env", default=None, help="Read current passcode from env var (for automated tests)")
+    p_chg.add_argument("--new-env", default=None, help="Read new passcode from env var (for automated tests)")
+    p_chg.add_argument("--no-verify-current", action="store_true", help="Skip current passcode check for local recovery")
+
     p_tls = sub.add_parser("init-tls", help="Generate local Root CA + server leaf TLS cert in private/tls/")
     p_tls.add_argument("--ip", action="append", default=[], help="Campus IPv4 SAN (repeatable)")
     p_tls.add_argument("--force-ca", action="store_true")
@@ -245,6 +337,36 @@ def main(argv=None) -> int:
                 return 2
             info = write_auth_config(pw1, username=args.username, session_ttl_s=args.session_ttl_s)
             print(json.dumps(info, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "change-password":
+        cfg_p = Path(args.config)
+        verify_cur = not bool(args.no_verify_current)
+        if not cfg_p.is_file():
+            print(f"[ERROR] 未找到认证配置 {cfg_p}，请先运行 init-auth。", file=sys.stderr)
+            return 2
+        cur_pw = None
+        if verify_cur:
+            cur_pw = os.environ.get(args.current_env, "") if args.current_env else getpass.getpass("输入当前看板访问口令（不会回显）: ")
+        if args.new_env:
+            new_pw = os.environ.get(args.new_env, "")
+        else:
+            pw1 = getpass.getpass("输入新的看板访问口令（至少 10 位，不会回显）: ")
+            pw2 = getpass.getpass("再次输入新口令以确认: ")
+            if pw1 != pw2:
+                print("[ERROR] 两次输入的新口令不一致，原有配置未修改。", file=sys.stderr)
+                return 3
+            new_pw = pw1
+        try:
+            info = change_passcode(cur_pw, new_pw, path=cfg_p, verify_current=verify_cur)
+        except PermissionError:
+            print("[ERROR] 当前口令校验失败，原有配置未修改。", file=sys.stderr)
+            return 4
+        except ValueError as exc:
+            print(f"[ERROR] 新口令不符合要求（{exc}），原有配置未修改。", file=sys.stderr)
+            return 5
+        print(json.dumps(info, ensure_ascii=False))
+        print("口令已更新（TLS 证书与数据库未受影响；已登录会话将在下一次请求时立即失效）。")
         return 0
 
     if args.cmd == "init-tls":

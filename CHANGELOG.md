@@ -4,6 +4,12 @@ All notable changes to the public `ECNU-Charger` codebase are documented here.
 (Internal deployment logs, real device codes, personal IPs, and screenshots are intentionally excluded.)
 
 ## [1.0.0] - 2026-12-29
+### Added & Refined
+- **Safe passcode rotation (`tools/auth_tls_setup.py change-password`)**: Interactive zero-echo rotation with current passcode verification, fresh salted `scrypt` hash, atomic `os.replace()` write, `credential_version` bump, zero TLS cert/DB impact, and automatic rollback-safe error handling.
+- **Immediate live session invalidation (`tools/server.py`)**: Hot-reloads `private/auth_config.json` on `(mtime_ns, size, inode)` change and clears active sessions immediately when credentials rotate (zero restart required).
+- **4-Mode Onboarding Documentation**: Clarified Demo Mode, Local Live Mode, Campus LAN HTTPS Mode, and Off-Campus aTrust HTTPS Mode plus ECNU student subset-device setup in `README.md`, `README_ZH.md`, `docs/INSTALL_AND_CONFIG_ZH.md`, and `docs/USER_GUIDE_ZH.md`.
+- Added `tests/test_password_change.py` (3 regression tests; public suite now `23/23`).
+
 ### Released
 - Promoted `ECNU-Charger` to formal **`v1.0.0`** under the **MIT License** after completing standalone Windows verification (no IDE, no desktop VPN; 6 consecutive `13/13` cycles after transient first-cycle UI timing errors failed closed and auto-recovered cleanly).
 - Includes isolated `DEMO_SIMULATION` mode (`START_DEMO.bat`), Schema v5 additive model with banned-code triggers, hardened optional HTTPS + `scrypt` dashboard, IPC hard timeouts (`15s`/`2s`), bounded `hit_other_window` retries, startup preflight & directory-ownership guards, global environment short-circuiting, and `20/20` public automated tests.
