@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ECNU-Charger · 华师大13台充电桩实时监测面板 (Schema v5)</title>
+<title>ECNU-Charger · 校园充电桩实时监测面板 (Schema v5)</title>
 <style>
   :root {
     --ecnu: #8F1D32;
@@ -161,7 +161,7 @@
   <div class="h-inner">
     <div>
       <h1>ECNU-Charger · 华师大充电桩实时监测面板</h1>
-      <div class="sub">Schema v5 · 13台设备 / 130个插口 · 统一入口「输入编码充电」· 只读监测（零充电/支付控制）</div>
+      <div class="sub" id="hdrSub">Schema v5 · 动态设备配置 · 统一入口「输入编码充电」· 只读监测（零充电/支付控制）</div>
     </div>
     <div class="h-meta">
       <div>语义：<span class="pill live">CROSS_CLIENT_OPERATIONAL_LIVE</span><button id="logoutBtn" class="logout-btn" type="button" style="display:none">退出登录</button></div>
@@ -192,26 +192,28 @@
   <!-- 2. Campus overview -->
   <section class="section">
     <div class="sec-head">
-      <h2>全校设备总览</h2>
+      <h2>区域设备总览</h2>
       <span class="sec-note" id="dbBadge">–</span>
     </div>
     <div class="kpi-grid" id="campusKpis"></div>
   </section>
 
-  <!-- 3. Info Building North (Confirmed left -> right: 2 -> 1 -> 3) -->
-  <section class="section">
+  <!-- 3. Dynamic zones (supports 1..N custom user areas & groups) -->
+  <div id="customZonesRoot"></div>
+
+  <!-- 3b. Legacy containers retained cleanly when zones_list absent -->
+  <section class="section" id="infoSec" style="display:none">
     <div class="sec-head">
-      <h2 id="infoTitle">信息楼北侧</h2>
-      <span class="sec-note" id="infoNote">正面面向设备：左 → 右为 2号 → 1号 → 3号（右 → 左为 3号 → 1号 → 2号）</span>
+      <h2 id="infoTitle">区域 A</h2>
+      <span class="sec-note" id="infoNote">按已确认物理顺序展示</span>
     </div>
     <div class="row-3" id="infoGrid"></div>
   </section>
 
-  <!-- 4. Library East (5 confirmed groups, intra-group L/R NOT inferred) -->
-  <section class="section">
+  <section class="section" id="libSec" style="display:none">
     <div class="sec-head">
-      <h2 id="libTitle">图书馆东侧（5 个现场分组）</h2>
-      <span class="sec-note">严格保留用户确认分组与组内顺序，未自行推断组内左右方向；电精灵名称带「机」，麦希充名称不带「机」</span>
+      <h2 id="libTitle">区域 B</h2>
+      <span class="sec-note">严格保留确认分组与组内顺序，未自行推断组内左右方向</span>
     </div>
     <div class="groups-grid" id="libGrid"></div>
   </section>
@@ -233,7 +235,7 @@
     </div>
     <div class="panel">
       <div class="toolbar">
-        <label class="field"><span>设备筛选</span><select id="qDev"><option value="">全部设备（13台）</option></select></label>
+        <label class="field"><span>设备筛选</span><select id="qDev"><option value="">全部设备</option></select></label>
         <label class="field"><span>起始时间</span><input type="datetime-local" id="qFrom" aria-label="起始时间" placeholder="年-月-日 时:分"></label>
         <label class="field"><span>结束时间</span><input type="datetime-local" id="qTo" aria-label="结束时间" placeholder="年-月-日 时:分"></label>
         <label class="field"><span>条数</span><select id="qLimit"><option value="20">最近 20 条</option><option value="50" selected>最近 50 条</option><option value="100">最近 100 条</option></select></label>
@@ -279,9 +281,13 @@
       : d.is_stale ? '<span class="pill stale">已过期</span>'
       : '<span class="pill ok">新鲜</span>';
 
-    // Physical socket rule: front_view_right_to_left (1..10 right -> left)
-    // Display 10..01 left-to-right so screen mirrors standing in front of device.
-    var ports = (d.ports || []).slice().sort(function(a,b){ return b.port_no - a.port_no; });
+    var ltr = (d.physical_direction === "front_view_left_to_right");
+    var ports = (d.ports || []).slice().sort(function(a,b){ return ltr ? (a.port_no - b.port_no) : (b.port_no - a.port_no); });
+    var maxNo = ports.length ? Math.max.apply(null, ports.map(function(x){ return x.port_no; })) : 10;
+    var maxPad = (maxNo < 10 ? "0" : "") + maxNo;
+    var dirHint = ltr
+      ? "正面视角左 → 右：01 → " + maxPad + "（左 → 右编号 1.." + maxNo + "）"
+      : "正面视角左 → 右：" + maxPad + " → 01（右 → 左编号 1.." + maxNo + "）";
     var sockHtml = ports.map(function(p){
       var no = (p.port_no < 10 ? "0" : "") + p.port_no;
       var shortLbl = p.status === "FREE" ? "空闲"
@@ -304,7 +310,7 @@
       +   (d.counts.pending ? '<span style="color:var(--pend)">待采 '+d.counts.pending+'</span>' : '')
       +   '<span style="color:var(--muted)">共 '+d.counts.total+' 口</span>'
       + '</div>'
-      + '<div class="dir-hint">正面视角左 → 右：10 → 01（右 → 左编号 1..10）</div>'
+      + '<div class="dir-hint">'+esc(dirHint)+'</div>'
       + '<div class="sockets">'+sockHtml+'</div>'
       + '<div class="dev-foot">'
       +   '<span>采集：'+fmtTime(d.last_captured_at)+'</span>'
@@ -313,7 +319,7 @@
       + '</div>';
   }
 
-  function renderCollectorBar(col, latestCap, staleCount){
+  function renderCollectorBar(col, latestCap, staleCount, totalDevices){
     var bar = document.getElementById("collectorBar");
     var badge = document.getElementById("colBadge");
     var detail = document.getElementById("colDetail");
@@ -327,7 +333,7 @@
     var parts = [
       "最近成功采集：" + fmtTime((col && col.last_success_at) || latestCap),
       "下一轮预计：" + ((col && col.next_poll_at) ? fmtTime(col.next_poll_at) : "未排程"),
-      "数据过期：" + staleCount + " / 13 台"
+      "数据过期：" + staleCount + " / " + (totalDevices || 0) + " 台"
     ];
     if (col && col.last_error) parts.push("最近异常：" + col.last_error);
     meta.innerHTML = parts.map(function(x){ return "<span>" + esc(x) + "</span>"; }).join("");
@@ -344,13 +350,15 @@
     var isDemo = Boolean(data.is_demo) || String(data.db_name || "").toLowerCase().indexOf("demo") === 0;
     var dbn = document.getElementById("demoBanner");
     if (dbn) dbn.style.display = isDemo ? "block" : "none";
+    var c = data.campus;
+    var hSub = document.getElementById("hdrSub");
+    if (hSub) hSub.textContent = "Schema v5 · " + c.total_devices + "台设备 / " + c.total_sockets + "个插口 · 统一入口「输入编码充电」· 只读监测（零充电/支付控制）";
     document.getElementById("dbBadge").textContent = "数据库：" + data.db_name + (isDemo ? "（模拟演示·只读）" : "（只读）") + " · 过期阈值：" + Math.round(data.stale_ttl_seconds/60) + " 分钟";
 
-    var c = data.campus;
-    renderCollectorBar(data.collector, data.latest_captured_at, c.stale_devices);
+    renderCollectorBar(data.collector, data.latest_captured_at, c.stale_devices, c.total_devices);
     document.getElementById("campusKpis").innerHTML = [
-      ["", c.total_devices + " / 13", "在线建档设备"],
-      ["", c.total_sockets + " / 130", "受控总插口"],
+      ["", c.total_devices, "在线建档设备"],
+      ["", c.total_sockets, "受控总插口"],
       ["free", c.free, "空闲插口"],
       ["occ", c.occupied, "占用/充电中"],
       [c.stale_devices > 0 ? "warn" : "", c.stale_devices, "数据过期设备"],
@@ -362,7 +370,7 @@
     var ab = document.getElementById("alertBox");
     if (!data.alerts || !data.alerts.length) {
       ab.className = "alert-box ok";
-      ab.textContent = "全部 13 台设备状态新鲜，无离线、无识别异常、无数据过期提醒。";
+      ab.textContent = "全部 " + c.total_devices + " 台设备状态新鲜，无离线、无识别异常、无数据过期提醒。";
     } else {
       ab.className = "alert-box";
       ab.innerHTML = '<b>当前提醒（'+data.alerts.length+' 项）</b> — 过期数据已显式标黄，不冒充实时状态：<ul class="alert-list">'
@@ -371,24 +379,57 @@
         }).join("") + '</ul>';
     }
 
-    var iz = data.zones.info_building;
-    document.getElementById("infoTitle").textContent = iz.label + " — 空闲 " + iz.free + " / 占用 " + iz.occupied + "（共 " + iz.sockets + " 口）";
-    document.getElementById("infoGrid").innerHTML = (iz.group ? iz.group.devices : []).map(renderDeviceCard).join("");
-
-    var lz = data.zones.library;
-    document.getElementById("libTitle").textContent = lz.label + " — 空闲 " + lz.free + " / 占用 " + lz.occupied + "（共 " + lz.sockets + " 口）";
-    document.getElementById("libGrid").innerHTML = (lz.groups || []).map(function(g){
-      return '<div class="group-box">'
-        + '<div class="group-title"><span>'+esc(g.group_label)+' · '+esc(g.brand)+'</span>'
-        + '<span class="pill" style="background:#EEF2F6;color:#475569">'+esc(g.direction_note)+'</span></div>'
-        + '<div class="row-2">'+g.devices.map(renderDeviceCard).join("")+'</div>'
-        + '</div>';
-    }).join("");
+    var allDevs = [];
+    var czRoot = document.getElementById("customZonesRoot");
+    if (Array.isArray(data.zones_list) && data.zones_list.length) {
+      document.getElementById("infoSec").style.display = "none";
+      document.getElementById("libSec").style.display = "none";
+      czRoot.innerHTML = data.zones_list.map(function(z){
+        var grps = z.groups || [];
+        var inner;
+        if (grps.length === 1 && (grps[0].devices || []).length <= 3 && z.area_id === "area_xinxilou") {
+          inner = '<div class="row-3">' + grps[0].devices.map(renderDeviceCard).join("") + '</div>';
+        } else {
+          inner = '<div class="groups-grid">' + grps.map(function(g){
+            return '<div class="group-box">'
+              + '<div class="group-title"><span>'+esc(g.group_label)+(g.brand ? ' · '+esc(g.brand) : '')+'</span>'
+              + '<span class="pill" style="background:#EEF2F6;color:#475569">'+esc(g.direction_note || "")+'</span></div>'
+              + '<div class="row-2">'+(g.devices || []).map(renderDeviceCard).join("")+'</div>'
+              + '</div>';
+          }).join("") + '</div>';
+        }
+        grps.forEach(function(g){ (g.devices || []).forEach(function(d){ allDevs.push(d); }); });
+        return '<section class="section"><div class="sec-head">'
+          + '<h2>' + esc(z.label) + ' — 空闲 ' + z.free + ' / 占用 ' + z.occupied + '（共 ' + z.sockets + ' 口）</h2>'
+          + '</div>' + inner + '</section>';
+      }).join("");
+    } else {
+      czRoot.innerHTML = "";
+      var iz = data.zones.info_building;
+      var lz = data.zones.library;
+      document.getElementById("infoSec").style.display = (iz && iz.devices > 0) ? "block" : "none";
+      document.getElementById("libSec").style.display = (lz && lz.devices > 0) ? "block" : "none";
+      if (iz) {
+        document.getElementById("infoTitle").textContent = iz.label + " — 空闲 " + iz.free + " / 占用 " + iz.occupied + "（共 " + iz.sockets + " 口）";
+        document.getElementById("infoGrid").innerHTML = (iz.group ? iz.group.devices : []).map(renderDeviceCard).join("");
+        allDevs = allDevs.concat(iz.group ? iz.group.devices : []);
+      }
+      if (lz) {
+        document.getElementById("libTitle").textContent = lz.label + " — 空闲 " + lz.free + " / 占用 " + lz.occupied + "（共 " + lz.sockets + " 口）";
+        document.getElementById("libGrid").innerHTML = (lz.groups || []).map(function(g){
+          allDevs = allDevs.concat(g.devices || []);
+          return '<div class="group-box">'
+            + '<div class="group-title"><span>'+esc(g.group_label)+' · '+esc(g.brand)+'</span>'
+            + '<span class="pill" style="background:#EEF2F6;color:#475569">'+esc(g.direction_note)+'</span></div>'
+            + '<div class="row-2">'+g.devices.map(renderDeviceCard).join("")+'</div>'
+            + '</div>';
+        }).join("");
+      }
+    }
 
     // Populate device selector once
     var sel = document.getElementById("qDev");
     if (sel.options.length <= 1) {
-      var allDevs = (iz.group ? iz.group.devices : []).concat([].concat.apply([], (lz.groups || []).map(function(g){ return g.devices; })));
       allDevs.forEach(function(d){
         var o = document.createElement("option");
         o.value = d.device_id;

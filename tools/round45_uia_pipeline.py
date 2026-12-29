@@ -186,49 +186,77 @@ def ensure_r45_tables(conn: sqlite3.Connection, db_path: Optional[Path] = None) 
 def load_authoritative_tasks(
     master_json: Path = DEFAULT_MASTER_JSON,
     sockets_json: Path = DEFAULT_SOCKETS_JSON,
+    *,
+    expected_device_count: Optional[int] = None,
 ) -> List[Dict[str, Any]]:
-    """Load the exact 13-device / 130-socket task plan (zero fuzzy inference)."""
+    """Load 1..N configured devices and their sockets strictly from registry (zero hardcoded 13)."""
     master = json.loads(master_json.read_text(encoding="utf-8"))
     sockets_doc = json.loads(sockets_json.read_text(encoding="utf-8"))
-    if len(master.get("devices", [])) != 13:
-        raise ValueError(f"Expected 13 devices in master registry, got {len(master.get('devices', []))}")
-    if len(sockets_doc.get("sockets", [])) != 130:
-        raise ValueError(f"Expected 130 sockets in socket registry, got {len(sockets_doc.get('sockets', []))}")
+    devices = master.get("devices", [])
+    if not devices:
+        raise ValueError("Master registry contains 0 devices; configure at least 1 device first.")
+    if expected_device_count is not None and len(devices) != int(expected_device_count):
+        raise ValueError(f"Expected {expected_device_count} devices in master registry, got {len(devices)}")
 
     by_dev: Dict[str, List[Dict[str, Any]]] = {}
-    for s in sockets_doc["sockets"]:
+    for s in sockets_doc.get("sockets", []):
         by_dev.setdefault(s["device_id"], []).append(s)
 
+    seen_dids: set[str] = set()
+    seen_qrs: set[str] = set()
     tasks: List[Dict[str, Any]] = []
-    for d in master["devices"]:
-        did = d["device_id"]
-        qr = d["qr_code"]
+    for d in devices:
+        did = str(d["device_id"]).strip()
+        if did in seen_dids:
+            raise ValueError(f"Duplicate device_id in master registry: {did}")
+        seen_dids.add(did)
+        qr = str(d["qr_code"]).strip()
+        if qr in seen_qrs:
+            raise ValueError(f"Duplicate qr_code in master registry for {did}")
+        seen_qrs.add(qr)
         ok_fmt, fmt_err = dcm.validate_device_code_format(qr, master_json_path=str(master_json))
         if not ok_fmt:
             raise ValueError(f"Authoritative master code rejected for {did}: {fmt_err}")
+        expected_ports = int(d.get("port_count") or 10)
+        if expected_ports < 1 or expected_ports > 100:
+            raise ValueError(f"Invalid port_count ({expected_ports}) for {did}")
         dev_sockets = sorted(by_dev.get(did, []), key=lambda x: int(x["socket_number"]))
-        if len(dev_sockets) != 10:
-            raise ValueError(f"Expected 10 sockets for {did}, got {len(dev_sockets)}")
+        if len(dev_sockets) != expected_ports:
+            raise ValueError(f"Expected {expected_ports} sockets for {did}, got {len(dev_sockets)}")
         for idx, s in enumerate(dev_sockets, 1):
-            if int(s["socket_number"]) != idx or s["physical_direction"] != "front_view_right_to_left":
+            pdir = s.get("physical_direction") or "front_view_right_to_left"
+            if int(s["socket_number"]) != idx or pdir not in ("front_view_right_to_left", "front_view_left_to_right"):
                 raise ValueError(f"Socket order/direction invalid on {did}: {s}")
+        pdir_primary = dev_sockets[0].get("physical_direction") or "front_view_right_to_left"
+        explicit_ver = d.get("collection_capability_verified")
+        if explicit_ver is False:
+            cap_verified = False
+        else:
+            cap_verified = (
+                str(d.get("brand") or "").strip() in ("麦希充", "电精灵")
+                and expected_ports == 10
+                and bool(re.fullmatch(r"\d{14}", qr))
+                and pdir_primary == "front_view_right_to_left"
+                and all((s.get("physical_direction") or "front_view_right_to_left") == "front_view_right_to_left" for s in dev_sockets)
+            )
         tasks.append({
             "device_id": did,
             "controller_id": d.get("legacy_controller_id") or did,
             "device_name": d["device_name"],
             "brand": d["brand"],
-            "model": d["model"],
-            "building": d["building"],
-            "area": d["area"],
+            "model": d.get("model") or "",
+            "building": d.get("building") or "",
+            "area": d.get("area") or d.get("area_name") or "",
             "spatial_group_id": d["spatial_group_id"],
             "qr_code": qr,
             "qr_code_masked": dcm.mask_code(qr),
-            "socket_count": 10,
+            "socket_count": expected_ports,
+            "collection_capability_verified": cap_verified,
             "sockets": [
                 {
                     "port_no": int(s["socket_number"]),
                     "socket_id": s["socket_id"],
-                    "physical_direction": s["physical_direction"],
+                    "physical_direction": s.get("physical_direction") or "front_view_right_to_left",
                     "physical_order_from_right": int(s["physical_order_from_right"]),
                     "physical_order_from_left": int(s["physical_order_from_left"]),
                 }

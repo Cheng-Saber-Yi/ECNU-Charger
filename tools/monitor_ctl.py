@@ -298,7 +298,11 @@ def _is_port_listening(port: int) -> bool:
 def _is_prod_write_enabled() -> bool:
     try:
         import round46_prod_writer as r46w  # noqa: E402
-        return bool(getattr(r46w, "PRODUCTION_WRITE_ENABLED", False))
+        if bool(getattr(r46w, "PRODUCTION_WRITE_ENABLED", False)):
+            return True
+        fn = getattr(r46w, "is_local_prod_write_authorized", None)
+        target_db = Path(os.environ.get("ECNU_DB") or PROD_DB)
+        return bool(fn and fn(target_db))
     except Exception:
         return False
 

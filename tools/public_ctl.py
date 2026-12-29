@@ -196,7 +196,7 @@ def load_config(config_path: Path) -> Dict[str, Any]:
             "port": 8766,
             "allow_campus_bind": False,
             "campus_network_approved": False,
-            "expected_ssid": "ECNU-1X",
+            "expected_ssid": "",
             "last_bound_ipv4": "",
             "allow_client_cidrs": [],
             "db_path": "data/ecnu_charger.db",

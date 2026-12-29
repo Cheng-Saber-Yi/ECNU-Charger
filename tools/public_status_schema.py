@@ -338,11 +338,15 @@ def _empty_counts(total: int = 0) -> Dict[str, int]:
     }
 
 
-def _zone_key_for_area(area_id: str) -> str:
+def _zone_key_for_area(area_id: str, custom_map: Optional[Dict[str, str]] = None) -> str:
     if area_id == "area_xinxilou":
         return "info_north"
     if area_id == "area_tushuguan":
         return "library_east"
+    if custom_map is not None:
+        if area_id not in custom_map:
+            custom_map[area_id] = f"zone-{len(custom_map) + 1:02d}"
+        return custom_map[area_id]
     return "other"
 
 
@@ -398,9 +402,12 @@ def sanitize_public_payload(raw: Dict[str, Any]) -> Dict[str, Any]:
         if ds not in ALLOWED_DATA_STATES:
             ds = "NO_DATA"
         is_stale = bool(d.get("is_stale", True)) or (ds != "FRESH")
+        pdir = str(d.get("socket_direction_rule") or "front_view_right_to_left")
+        if pdir not in ("front_view_right_to_left", "front_view_left_to_right"):
+            pdir = "front_view_right_to_left"
         ports = [_clean_port(p) for p in (d.get("ports") or [])]
-        # Front-view display ordering: left -> right 10 -> 01
-        ports.sort(key=lambda x: x["port_no"], reverse=True)
+        # Respect device's confirmed front-view display ordering
+        ports.sort(key=lambda x: x["port_no"], reverse=(pdir == "front_view_right_to_left"))
         c_free = c_occ = c_flt = c_unk = unconf = 0
         for p in ports:
             if p["is_stale"] or is_stale:
@@ -426,7 +433,7 @@ def sanitize_public_payload(raw: Dict[str, Any]) -> Dict[str, Any]:
                 if d.get("physical_order_from_right") is not None
                 else None
             ),
-            "socket_direction_rule": "front_view_right_to_left",
+            "socket_direction_rule": pdir,
             "data_state": ds,
             "data_state_label": DATA_STATE_LABELS[ds],
             "is_stale": is_stale,
@@ -598,6 +605,10 @@ def build_public_status_from_db(
         if not required.issubset(tables):
             raise PublicDataUnavailableError("schema_v5_missing")
 
+        area_names: Dict[str, str] = {}
+        if "areas" in tables:
+            for ar in conn.execute("SELECT area_id, name FROM areas").fetchall():
+                area_names[str(ar["area_id"])] = str(ar["name"] or ar["area_id"])
         groups_rows = conn.execute(
             "SELECT group_id, area_id, group_label, ordered_device_ids_json, "
             "intra_group_direction FROM spatial_groups ORDER BY group_id"
@@ -606,7 +617,7 @@ def build_public_status_from_db(
         ctrl_rows = conn.execute(
             "SELECT controller_id, device_id, device_name, area_id, spatial_group_id, "
             "intra_group_order, physical_order_from_left, physical_order_from_right, "
-            "runtime_status, confirm_status "
+            "physical_direction, runtime_status, confirm_status "
             "FROM controllers ORDER BY spatial_group_id, intra_group_order, controller_id"
         ).fetchall()
 
@@ -675,6 +686,7 @@ def build_public_status_from_db(
                 "display_name": c["device_name"] or f"设备 {seq_idx:02d}",
                 "physical_order_from_left": c["physical_order_from_left"],
                 "physical_order_from_right": c["physical_order_from_right"],
+                "socket_direction_rule": c["physical_direction"] or "front_view_right_to_left",
                 "data_state": data_state,
                 "is_stale": is_stale,
                 "last_captured_at": cap_iso,
@@ -684,20 +696,29 @@ def build_public_status_from_db(
             dev_area_by_internal_id[did] = c["area_id"] or "other"
 
         placed_ids: set[str] = set()
-        zones_map: Dict[str, Dict[str, Any]] = {
-            "info_north": {
-                "zone_key": "info_north",
-                "zone_name": "示例A区（虚构演示）" if is_demo_db else "信息楼北侧",
-                "layout_note": "正面面向设备从左至右：2号 → 1号 → 3号",
-                "groups": [],
-            },
-            "library_east": {
-                "zone_key": "library_east",
-                "zone_name": "示例B区（虚构演示）" if is_demo_db else "图书馆东侧",
-                "layout_note": "保留已确认的 5 个分组及组内顺序，未推断组内左右方向",
-                "groups": [],
-            },
-        }
+        custom_zone_map: Dict[str, str] = {}
+        zones_map: Dict[str, Dict[str, Any]] = {}
+
+        def _ensure_zone(area_id: str) -> str:
+            zkey = _zone_key_for_area(area_id, custom_zone_map)
+            if zkey not in zones_map:
+                if zkey == "info_north":
+                    zname = "示例A区（虚构演示）" if is_demo_db else (area_names.get(area_id) or "信息楼北侧")
+                    lnote = "正面面向设备按已确认左 → 右顺序展示"
+                elif zkey == "library_east":
+                    zname = "示例B区（虚构演示）" if is_demo_db else (area_names.get(area_id) or "图书馆东侧")
+                    lnote = "保留已确认分组及组内顺序，未推断组内左右方向"
+                else:
+                    zname = area_names.get(area_id) or "监测区域"
+                    lnote = "按用户配置的区域与分组顺序展示"
+                zones_map[zkey] = {
+                    "zone_key": zkey,
+                    "zone_name": zname,
+                    "layout_note": lnote,
+                    "groups": [],
+                }
+            return zkey
+
         group_seq = 0
         for g in groups_rows:
             group_seq += 1
@@ -705,17 +726,13 @@ def build_public_status_from_db(
                 ids = json.loads(g["ordered_device_ids_json"] or "[]")
             except (ValueError, TypeError):
                 ids = []
-            zkey = _zone_key_for_area(g["area_id"] or "")
-            if zkey not in zones_map:
-                zones_map[zkey] = {
-                    "zone_key": zkey,
-                    "zone_name": "其他监测区域",
-                    "layout_note": "未推断物理左右顺序",
-                    "groups": [],
-                }
+            zkey = _ensure_zone(g["area_id"] or "other")
             g_devs = [dev_by_internal_id[d] for d in ids if d in dev_by_internal_id]
             placed_ids.update(d for d in ids if d in dev_by_internal_id)
-            lr_confirmed = g["intra_group_direction"] == "front_view_right_to_left"
+            lr_confirmed = g["intra_group_direction"] in (
+                "front_view_right_to_left",
+                "front_view_left_to_right",
+            )
             if lr_confirmed:
                 g_devs.sort(
                     key=lambda x: (
@@ -724,7 +741,8 @@ def build_public_status_from_db(
                         else 999
                     )
                 )
-                d_note = "正面视角左 → 右：2号 → 1号 → 3号（右 → 左：3号 → 1号 → 2号）"
+                lr_names = " → ".join(x["display_name"] for x in g_devs)
+                d_note = f"正面视角左 → 右：{lr_names}" if lr_names else "正面视角已确认左 → 右"
             else:
                 d_note = "仅保留确认分组顺序，未推断组内左右方向"
             zones_map[zkey]["groups"].append(
@@ -742,16 +760,9 @@ def build_public_status_from_db(
         if ungrouped:
             by_zone: Dict[str, List[Dict[str, Any]]] = {}
             for did in ungrouped:
-                zk = _zone_key_for_area(dev_area_by_internal_id.get(did, "other"))
+                zk = _ensure_zone(dev_area_by_internal_id.get(did, "other"))
                 by_zone.setdefault(zk, []).append(dev_by_internal_id[did])
             for zk, dlist in by_zone.items():
-                if zk not in zones_map:
-                    zones_map[zk] = {
-                        "zone_key": zk,
-                        "zone_name": "其他监测区域",
-                        "layout_note": "未推断物理左右顺序",
-                        "groups": [],
-                    }
                 group_seq += 1
                 zones_map[zk]["groups"].append(
                     {

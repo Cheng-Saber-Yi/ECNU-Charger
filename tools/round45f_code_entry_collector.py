@@ -260,13 +260,35 @@ def ensure_r45f_tables(conn: sqlite3.Connection, db_path: Optional[Path] = None)
 def load_verified_tasks(
     master_json: Path = DEFAULT_MASTER_JSON,
     sockets_json: Path = DEFAULT_SOCKETS_JSON,
+    *,
+    include_experimental: bool = False,
 ) -> List[Dict[str, Any]]:
-    """Load all 13 devices / 130 sockets strictly from authoritative registry (favorites ignored)."""
-    tasks = r45p.load_authoritative_tasks(master_json=master_json, sockets_json=sockets_json)
-    for t in tasks:
+    """Load verified live collection tasks strictly from authoritative registry (favorites ignored).
+
+    Experimental/unverified device types, port counts (!=10), code formats (!=14 digits),
+    or unverified socket directions are hard-excluded from the real collection queue.
+    """
+    raw_tasks = r45p.load_authoritative_tasks(master_json=master_json, sockets_json=sockets_json)
+    tasks: List[Dict[str, Any]] = []
+    skipped: List[str] = []
+    for t in raw_tasks:
         is_dep, dep_st = dcm.is_deprecated_device_code(t["qr_code"], master_json_path=str(master_json))
         if is_dep:
             raise ValueError(f"Registry contains deprecated code for {t['device_id']}: {dep_st}")
+        if not include_experimental and not t.get("collection_capability_verified", False):
+            skipped.append(f"{t['device_name']}({t['brand']}/{t['socket_count']}口)")
+            continue
+        tasks.append(t)
+    if skipped:
+        print(
+            "[WARN] Skipped experimental/unverified devices from live collection queue: "
+            + ", ".join(skipped),
+            file=sys.stderr,
+        )
+    if not tasks:
+        raise ValueError(
+            "NO_VERIFIED_LIVE_DEVICES_IN_REGISTRY: Only 10-port 麦希充/电精灵 14-digit right-to-left devices are verified for live collection."
+        )
     return tasks
 
 

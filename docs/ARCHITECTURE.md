@@ -1,4 +1,9 @@
-# Architecture Overview (`v1.1.0`)
+# Architecture Overview (`v1.2.0`)
+
+## 0. Standalone Onboarding & Control Layer (`v1.2.0`)
+- **`SETUP.bat` + `tools/setup_env.py`**: Idempotent Python `3.11+` check, isolated `.venv` creation (Chinese/space/non-system drive safe), dependency check, port/WLAN/aTrust/WeChat/UIA diagnostics with hard timeouts.
+- **`tools/setup_wizard_gui.py`**: Lightweight stdlib Tkinter wizard backed by headless `tools/device_config_manager.py` (1..N device CRUD/import, honest capability flagging) and `tools/db_bootstrap.py` (overwrite-proof Schema v5 bootstrap, verified WAL-safe backup, explicit local `private/prod_write_auth.json` opt-in).
+- **`START_ECNU_CHARGER.bat` + `tools/app_launcher_gui.py`**: Unified graphical control panel orchestrating existing `monitor_ctl.py` and `public_ctl.py` with zero IDE, VPN, or AI API dependencies.
 
 ## 1. Dual-Service Isolated Layered Design
 
@@ -44,7 +49,7 @@
 - Tables: `spatial_groups`, `deprecated_device_codes`, `v5_migration_log`, plus extended columns on `controllers`, `ports`, `snapshots`, `port_status_history`, `charging_sessions`, and `poll_logs`.
 - Integrity triggers:
   - `trg_di_reject_deprecated_insert` / `trg_di_reject_deprecated_update`: hard-reject banned or superseded codes.
-  - `trg_ports_validate_direction_*`: enforce `front_view_right_to_left`.
+  - `trg_ports_validate_direction_*`: enforce `front_view_right_to_left` or `front_view_left_to_right` (user-configured DBs created by `db_bootstrap.py`; live UIA collection remains verified only for 10-port `front_view_right_to_left` 麦希充/电精灵).
   - `trg_ports_no_cross_device_reassign`: prevent cross-device socket reassignment.
 
 ## 4. Operational Semantics

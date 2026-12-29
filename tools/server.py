@@ -143,7 +143,7 @@ LOGIN_HTML = """<!DOCTYPE html>
 <body>
 <div class="card">
   <h1 class="brand">ECNU-Charger 只读监测</h1>
-  <div class="sub">华师大 13 台充电桩监测面板（零充电/支付控制）。请输入个人访问口令以继续。</div>
+  <div class="sub">ECNU-Charger 只读充电桩监测面板（零充电/支付控制）。请输入个人访问口令以继续。</div>
   <form id="f" method="post" action="/auth/login">
     <label for="u">用户名</label>
     <input id="u" name="username" type="text" autocomplete="username" value="owner" required>
@@ -816,6 +816,11 @@ def api_v5_overview():
         alerts = []
         latest_capture_any = None
 
+        area_rows = []
+        if "areas" in {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}:
+            area_rows = conn.execute("SELECT area_id, name FROM areas ORDER BY area_id").fetchall()
+        area_name_map = {str(r["area_id"]): str(r["name"] or r["area_id"]) for r in area_rows}
+
         campus = {
             "total_devices": len(ctrl_rows), "total_sockets": 0,
             "free": 0, "occupied": 0, "fault": 0, "offline": 0, "unknown": 0, "pending": 0,
@@ -825,6 +830,8 @@ def api_v5_overview():
             "area_xinxilou": {"devices": 0, "sockets": 0, "free": 0, "occupied": 0, "pending": 0, "stale": 0},
             "area_tushuguan": {"devices": 0, "sockets": 0, "free": 0, "occupied": 0, "pending": 0, "stale": 0},
         }
+        for aid in area_name_map:
+            zone_totals.setdefault(aid, {"devices": 0, "sockets": 0, "free": 0, "occupied": 0, "pending": 0, "stale": 0})
 
         for c in ctrl_rows:
             did = c["device_id"]
@@ -948,43 +955,71 @@ def api_v5_overview():
 
         info_group = None
         lib_groups = []
+        custom_groups_by_area = {}
         for g in groups_rows:
             ids = json.loads(g["ordered_device_ids_json"])
-            if g["group_id"] == "INFO-NORTH-ROW":
-                # Confirmed left -> right: INFO-N-2 -> INFO-N-1 -> INFO-N-3
+            devs = [ctrl_by_did[d] for d in ids if d in ctrl_by_did]
+            if g["group_id"] == "INFO-NORTH-ROW" or (g["area_id"] == "area_xinxilou" and info_group is None):
                 lr_devs = sorted(
-                    [ctrl_by_did[d] for d in ids if d in ctrl_by_did],
-                    key=lambda x: (x["physical_order_from_left"] if x["physical_order_from_left"] is not None else 99),
+                    devs,
+                    key=lambda x: (x["physical_order_from_left"] if x["physical_order_from_left"] is not None else 999),
                 )
+                lr_note = " → ".join(x["device_name"] for x in lr_devs)
+                rl_note = " → ".join(x["device_name"] for x in reversed(lr_devs))
                 info_group = {
                     "group_id": g["group_id"],
                     "group_label": g["group_label"],
                     "intra_group_direction": g["intra_group_direction"],
-                    "left_to_right_note": "正面面向设备从左向右：信息楼北侧2号 → 信息楼北侧1号 → 信息楼北侧3号",
-                    "right_to_left_note": "正面面向设备从右向左：信息楼北侧3号 → 信息楼北侧1号 → 信息楼北侧2号",
+                    "left_to_right_note": f"正面面向设备从左向右：{lr_note}" if lr_note else "",
+                    "right_to_left_note": f"正面面向设备从右向左：{rl_note}" if rl_note else "",
                     "devices": lr_devs,
                 }
-            else:
+            elif g["area_id"] == "area_tushuguan":
                 lib_groups.append({
                     "group_id": g["group_id"],
                     "group_label": g["group_label"],
                     "brand": g["brand"],
-                    "intra_group_direction": g["intra_group_direction"],  # UNSPECIFIED_DO_NOT_INFER
+                    "intra_group_direction": g["intra_group_direction"],
                     "direction_note": "仅保留分组及组内顺序，未推断左右方向",
-                    "devices": [ctrl_by_did[d] for d in ids if d in ctrl_by_did],
+                    "devices": devs,
+                })
+            else:
+                custom_groups_by_area.setdefault(g["area_id"], []).append({
+                    "group_id": g["group_id"],
+                    "group_label": g["group_label"],
+                    "brand": g["brand"],
+                    "intra_group_direction": g["intra_group_direction"],
+                    "direction_note": (
+                        "正面已确认顺序"
+                        if g["intra_group_direction"] in ("front_view_right_to_left", "front_view_left_to_right")
+                        else "仅保留分组及组内顺序"
+                    ),
+                    "devices": devs,
                 })
 
         collector = read_collector_status(now_utc=now_utc, stale_devices=campus["stale_devices"])
         is_demo_db = os.path.basename(db_path).lower().startswith("demo")
-        info_lbl = "示例A区（3台演示设备 · 虚构数据）" if is_demo_db else "信息楼北侧（3台麦希充）"
-        lib_lbl = "示例B区（5组 · 10台演示设备 · 虚构数据）" if is_demo_db else "图书馆东侧（5组 · 4台电精灵 + 6台麦希充）"
+        info_n = zone_totals["area_xinxilou"]["devices"]
+        lib_n = zone_totals["area_tushuguan"]["devices"]
+        info_lbl = f"示例A区（{info_n}台演示设备 · 虚构数据）" if is_demo_db else (f"{area_name_map.get('area_xinxilou', '信息楼北侧')}（{info_n}台）")
+        lib_lbl = f"示例B区（{len(lib_groups)}组 · {lib_n}台演示设备 · 虚构数据）" if is_demo_db else (f"{area_name_map.get('area_tushuguan', '图书馆东侧')}（{len(lib_groups)}组 · {lib_n}台）")
+
+        zones_list = []
+        if info_n > 0 or info_group is not None:
+            zones_list.append({**zone_totals["area_xinxilou"], "area_id": "area_xinxilou", "label": info_lbl, "groups": [info_group] if info_group else []})
+        if lib_n > 0 or lib_groups:
+            zones_list.append({**zone_totals["area_tushuguan"], "area_id": "area_tushuguan", "label": lib_lbl, "groups": lib_groups})
+        for aid, grps in custom_groups_by_area.items():
+            zt = zone_totals.get(aid, {"devices": 0, "sockets": 0, "free": 0, "occupied": 0, "pending": 0, "stale": 0})
+            zones_list.append({**zt, "area_id": aid, "label": f"{area_name_map.get(aid, aid)}（{len(grps)}组 · {zt['devices']}台）", "groups": grps})
+
         return {
             "schema_version": "v5",
             "db_name": os.path.basename(db_path),
             "is_demo": is_demo_db,
             "acceptance_semantic": "CROSS_CLIENT_OPERATIONAL_LIVE",
             "socket_direction_rule": "front_view_right_to_left",
-            "socket_direction_note": "站在充电桩正面面向设备，从右向左依次为 1、2、…、10（画面从左至右展示 10 → 01）",
+            "socket_direction_note": "默认站在充电桩正面面向设备，从右向左依次为 1..N（画面从左至右展示 N → 01）",
             "server_now": server_now,
             "latest_captured_at": latest_capture_any,
             "stale_ttl_seconds": V5_STALE_TTL_SECONDS,
@@ -995,6 +1030,7 @@ def api_v5_overview():
                 "info_building": {**zone_totals["area_xinxilou"], "label": info_lbl, "group": info_group},
                 "library": {**zone_totals["area_tushuguan"], "label": lib_lbl, "groups": lib_groups},
             },
+            "zones_list": zones_list,
             "alerts": alerts,
         }
     finally:

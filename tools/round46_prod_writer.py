@@ -112,13 +112,33 @@ def is_mock_history_db(db_path: Path) -> bool:
     return False
 
 
+DEFAULT_LOCAL_WRITE_AUTH_PATH = PROJECT_ROOT / "private" / "prod_write_auth.json"
+
+
+def is_local_prod_write_authorized(db_path: Path, auth_path: Optional[Path] = None) -> bool:
+    """Check explicit local user authorization file (never enabled in public repo)."""
+    ap = DEFAULT_LOCAL_WRITE_AUTH_PATH if auth_path is None else auth_path
+    if not ap.is_file():
+        return False
+    try:
+        cfg = json.loads(ap.read_text(encoding="utf-8"))
+        if cfg.get("authorized") is not True:
+            return False
+        target = os.path.normcase(os.path.realpath(str(db_path)))
+        auth_db = os.path.normcase(os.path.realpath(str(cfg.get("db_path") or "")))
+        return bool(auth_db and target == auth_db and cfg.get("user_confirmed_local_only") is True)
+    except Exception:
+        return False
+
+
 def assert_write_allowed(db_path: Path, *, allow_prod: bool = False) -> None:
     if is_mock_history_db(db_path):
         raise PermissionError(f"MOCK_DB_PROTECTED_READ_ONLY: Refused write to {db_path}")
     if is_locked_production_db(db_path):
-        if not PRODUCTION_WRITE_ENABLED or not allow_prod:
+        enabled = bool(PRODUCTION_WRITE_ENABLED) or is_local_prod_write_authorized(db_path)
+        if not enabled or not allow_prod:
             raise PermissionError(
-                f"PRODUCTION_WRITE_LOCKED_PENDING_EXPLICIT_FLAG: Pass allow_prod=True for authorized write to {db_path}"
+                f"PRODUCTION_WRITE_LOCKED_PENDING_EXPLICIT_FLAG: Pass allow_prod=True and complete local setup authorization for {db_path}"
             )
 
 

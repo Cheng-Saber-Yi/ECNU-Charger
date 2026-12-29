@@ -3,6 +3,51 @@
 All notable changes to the public `ECNU-Charger` codebase are documented here.
 (Internal deployment logs, real device codes, personal IPs, and screenshots are intentionally excluded.)
 
+## [1.2.0] - 2026-12-29
+### Released
+- Promoted **`ECNU-Charger v1.2.0`** (MIT License) after completing Round 7.1 development, Round 7.2 clean-install cross-drive GUI + live 2-device acceptance, and Round 7.3 shutdown lifecycle hardening.
+- **Final Fix in `v1.2.0` (`tools/app_launcher_gui.py`)**:
+  - Replaced unguarded background thread `self.after(...)` callbacks with an ordered shutdown event (`_closing`), `WM_DELETE_WINDOW` handler (`_on_close`), `destroy()` override, active daemon thread tracking (`_track_thread`), safe exception message capture, and `_safe_after()` guards against `RuntimeError`/`tk.TclError`.
+  - Audited `expected_modal_got_home` in `tools/round45f_code_entry_collector.py:1062–1078` (root cause: single UIA click dropped during mini-program transition/idle animation, polls `10 × 0.45s = 4.5s`, recovers cleanly to home and fail-closes with zero dirty writes and automatic recovery on next 300s cycle). Kept all safety gates strictly unchanged.
+  - Added `test_16_control_panel_clean_shutdown_race` and `test_17_control_panel_diag_safe_after_when_closing` (**`49/49`** tests passing).
+- **Verified Scope & Honest Limitations**:
+  - Live UIA auto-collection is verified **only for 14-digit codes on 10-port `麦希充` and `电精灵` (`front_view_right_to_left`)**; other device types/port counts/directions remain experimental and are hard-excluded from the live collection queue.
+  - Independent cross-drive clean-install live run (2 devices × 3 cycles × 300s): **`5/6` (`83.3%`)** (`INFO-N-1` `3/3`, `LIB-E-M1` `2/3`; Cycles 2–3 both **`2/2`**, `0` mismatches between `8765` and `8766`).
+  - Cross-drive isolated install (Chinese + space path): **PASS**; second physical PC: **`NOT_TESTED`**; Python-missing prompt: **`SIMULATED_PASS`**; Clash Verge disabled standalone test: **`NOT_TESTED`**.
+  - Public student shared dashboard remains **disabled by default** (`127.0.0.1:8766`); long-term campus sharing requires appropriate authorization.
+
+## [1.2.0-rc2] - 2026-12-29
+### Fixed (Round 7.2 Real Clean-Install & GUI Visual Acceptance)
+- **Tkinter Wizard Layout & DPI Fixes (`tools/setup_wizard_gui.py`)**:
+  - Packed footer buttons (`上一步` / `下一步` / `保存全部配置并关闭`) with `side="bottom"` before notebook expansion and increased default geometry to `1080×760` (`minsize 960×660`) so footer buttons never clip on high-DPI Windows.
+  - Wrapped long mode radio descriptions into separate non-clipped `ttk.Label`s; wrapped Tab 3 write-auth checkbox cleanly onto two lines.
+  - Added horizontal/vertical scrollbars and widened Tab 2 Treeview columns (`脱敏编码` `170px`, `顺序` `72px`, short direction labels `10→01`/`01→末尾`); normalized `display_name`/`device_name` and capability badge safely inside `_refresh_device_tree()`.
+- **Unified Control Panel Layout (`tools/app_launcher_gui.py`)**:
+  - Increased default geometry to `980×680` (`minsize 900×600`), wrapped header subtitle onto two lines, changed initial placeholders to `读取中…`, and kept the bottom output log box generously visible.
+- **Headless Installer Output Polish (`SETUP.bat`)**:
+  - Moved `[INFO] Launching GUI Setup Wizard...` message below the `--no-gui` / `--check-only` / `--json` early exit guard.
+- **Live Collection Queue Hardening (`tools/round45_uia_pipeline.py`, `tools/round45f_code_entry_collector.py`)**:
+  - Tagged `collection_capability_verified` strictly on every loaded task and hard-excluded experimental/unverified devices (non-10-port, non-`麦希充`/`电精灵`, non-14-digit, or `front_view_left_to_right`) from the real live collection queue (`NO_VERIFIED_LIVE_DEVICES_IN_REGISTRY` fail-closed if zero verified devices remain).
+- Added `tests/test_v120_setup_and_wizard.py::test_15_experimental_excluded_from_live_queue` (**`47`** automated tests total).
+
+## [1.2.0-rc1] - 2026-12-29
+### Added (Round 7.1 — One-Click Setup & Standalone Deployment Wizard)
+- **Windows One-Click Installer (`SETUP.bat`, `tools/setup_env.py`)**:
+  - Checks Windows version and Python `3.11+` (displays official `python.org` / `winget` guidance if missing; never silently downloads unverified binaries).
+  - Creates isolated `.venv` (idempotent rerun, preserves existing configs/registry/DBs), installs `requirements.txt`, verifies `sqlite3`/`json`/`ssl`/`http.server`/`tkinter`/`cryptography`, detects free ports & WLAN IPv4/SSID/aTrust, probes WeChat/PowerShell/UIA with hard timeouts (`10s`/`6s`/`15s`), and supports Chinese paths, spaces, and non-system drives.
+  - Clears inherited `ECNU_*` env vars; zero dependency on Antigravity, Clash Verge, AI APIs, or developer accounts.
+- **Tkinter Graphical Configuration Wizard (`tools/setup_wizard_gui.py`) & Headless Core (`tools/device_config_manager.py`, `tools/db_bootstrap.py`)**:
+  - 4-step wizard: (1) mode selection (`demo` / `private_live` / `campus_shared`), (2) `1..N` user-owned device CRUD + JSON/CSV import with strict validation (duplicates, malformed/placeholder/banned codes, port bounds, honest capability flagging), (3) safe Schema v5 DB creation (refuses overwrites, WAL-safe backup & independent temp restore verification before upgrade check, explicit local opt-in `private/prod_write_auth.json` refusing `mock_history.db` and `demo*` DBs), (4) network/port/DHCP detection plus GUI `scrypt` password rotation and local CA/TLS issuance (no manual JSON edits, no automatic firewall modification).
+- **Unified Graphical Control Panel (`START_ECNU_CHARGER.bat`, `tools/app_launcher_gui.py`)**:
+  - One-click start/stop monitoring (checks WeChat/麦希充 foreground, prevents duplicates), open private (`8765`) & toggle/open public (`8766`) dashboards, launch wizard, inspect status, export sanitized `public_status.json`, verified WAL-safe backup, diagnostics, and read-only update check (`5s` timeout, zero telemetry).
+- **Dynamic `1..N` Device & Custom Area Support**:
+  - Removed hardcoded 13-device / 130-socket / fixed-zone assumptions in `tools/round45_uia_pipeline.py`, `tools/public_status_schema.py`, `public_dashboard.html`, `tools/server.py`, and `realtime_dashboard.html`; cleared `"expected_ssid"` default in `PUBLIC_DASHBOARD_CONFIG.example.json` and `tools/public_ctl.py`.
+  - Honestly keeps verified live UIA collection scope limited to **10-port 麦希充/电精灵 14-digit codes (`front_view_right_to_left`)** while labeling other brands/port counts/directions as experimental.
+- **New User Documentation & Tests**:
+  - Added `docs/QUICK_START_ZH.md`, `docs/SETUP_GUIDE_ZH.md`, `docs/TROUBLESHOOTING_ZH.md`; updated `README.md`, `README_ZH.md`, `SECURITY.md`, `docs/ARCHITECTURE.md`.
+  - Added `tests/test_v120_setup_and_wizard.py` (**14** new tests; total suite **`46`** tests).
+- Note: Pending Round 7.2 real-machine fresh-install acceptance before formal `v1.2.0` release.
+
 ## [1.1.0] - 2026-12-29
 ### Released
 - Promoted **`ECNU-Charger v1.1.0`** (MIT License) after completing controlled campus Wi-Fi (`ECNU-1X`), off-campus 4G/5G + official ECNU `aTrust`, and 3-cycle live collector integration verification (building on `v1.1.0-rc1` and `v1.1.0-rc2`).
