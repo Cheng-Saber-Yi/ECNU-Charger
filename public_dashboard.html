@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238F1D32'/%3E%3Cpath d='M36 10L18 36h13l-3 18 18-26H33l3-18z' fill='%23DCFCE7'/%3E%3C/svg%3E">
+<title>华师大充电桩空闲查看 · 校园共享版（非官方）</title>
+<style>
+  :root {
+    --ecnu: #8F1D32;
+    --ecnu-deep: #631122;
+    --bg: #F4F6F9;
+    --card: #FFFFFF;
+    --ink: #18202A;
+    --muted: #5A6676;
+    --line: #E1E6EE;
+    --free: #15803D;
+    --free-bg: #DCFCE7;
+    --free-bd: #86EFAC;
+    --occ: #B91C1C;
+    --occ-bg: #FEE2E2;
+    --occ-bd: #FCA5A5;
+    --fault: #9A3412;
+    --fault-bg: #FFEDD5;
+    --fault-bd: #FDBA74;
+    --unk: #475569;
+    --unk-bg: #E5E7EB;
+    --unk-bd: #CBD5E1;
+    --stale: #B45309;
+    --stale-bg: #FEF3C7;
+    --stale-bd: #F59E0B;
+    --demo: #1E3A8A;
+    --demo-bg: #EFF6FF;
+    --demo-bd: #60A5FA;
+    --shadow: 0 2px 10px rgba(15, 23, 42, .05);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    background: linear-gradient(125deg, var(--ecnu-deep), var(--ecnu));
+    color: #fff;
+    padding: 16px 16px 14px;
+    box-shadow: 0 2px 12px rgba(99, 17, 34, .22);
+  }
+  .h-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 19px; letter-spacing: .2px; line-height: 1.25; }
+  .unofficial-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, .2);
+    border: 1px solid rgba(255, 255, 255, .32);
+    color: #fff;
+    white-space: nowrap;
+  }
+  .h-sub { margin-top: 4px; font-size: 12px; opacity: .9; line-height: 1.45; }
+  .h-meta { font-size: 12px; text-align: right; line-height: 1.6; opacity: .95; }
+  main {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 12px 14px 32px;
+  }
+  .banner {
+    border-radius: 11px;
+    padding: 10px 13px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    margin-bottom: 10px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 14px;
+  }
+  .banner.demo { background: var(--demo-bg); border-color: var(--demo-bd); color: var(--demo); }
+  .banner.ok { background: #F0FDF4; border-color: var(--free-bd); color: #14532D; }
+  .banner.warn { background: var(--stale-bg); border-color: var(--stale-bd); color: #78350F; }
+  .banner.err { background: #FEF2F2; border-color: var(--occ-bd); color: #7F1D1D; }
+  .banner-meta { font-size: 12px; opacity: .92; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .pill.free { background: var(--free-bg); color: var(--free); }
+  .pill.occ { background: var(--occ-bg); color: var(--occ); }
+  .pill.fault { background: var(--fault-bg); color: var(--fault); }
+  .pill.unk { background: var(--unk-bg); color: var(--unk); }
+  .pill.stale { background: var(--stale-bg); color: var(--stale); }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .kpi .v { font-size: 30px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .kpi .k { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .kpi .hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .kpi.free { border-top: 3px solid var(--free); }
+  .kpi.free .v { color: var(--free); }
+  .kpi.occ { border-top: 3px solid var(--occ); }
+  .kpi.occ .v { color: var(--occ); }
+  .kpi.total { border-top: 3px solid var(--ecnu); }
+  .kpi.state { border-top: 3px solid #64748B; }
+  .kpi.state.warn { border-top-color: var(--stale-bd); }
+  .kpi.state.warn .v { color: var(--stale); }
+  .controls {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .ctrl-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .btn {
+    border: 1px solid #CBD5E1;
+    background: #fff;
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    min-height: 34px;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .btn:hover { background: #F1F5F9; }
+  .btn.active { background: var(--ecnu); border-color: var(--ecnu); color: #fff; }
+  .btn.free-filter.active { background: var(--free); border-color: var(--free); color: #fff; }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .quick-bar {
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px dashed var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .quick-title { color: var(--muted); font-weight: 600; margin-right: 2px; }
+  .jump-chip {
+    border: 1px solid var(--free-bd);
+    background: #F0FDF4;
+    color: var(--free);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .jump-chip:hover { background: var(--free-bg); }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  .lg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .lg-dot { width: 12px; height: 12px; border-radius: 3px; border: 1px solid transparent; display: inline-block; }
+  .lg-dot.free { background: var(--free-bg); border-color: var(--free-bd); }
+  .lg-dot.occ { background: var(--occ-bg); border-color: var(--occ-bd); }
+  .lg-dot.fault { background: var(--fault-bg); border-color: var(--fault-bd); }
+  .lg-dot.unk { background: var(--unk-bg); border-color: var(--unk-bd); }
+  .lg-dot.stale {
+    background: repeating-linear-gradient(-45deg, #FEF3C7, #FEF3C7 3px, #E5E7EB 3px, #E5E7EB 6px);
+    border-color: var(--stale-bd);
+  }
+  .zone-sec { margin-top: 16px; }
+  .zone-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 12px;
+    margin-bottom: 8px;
+  }
+  .zone-head h2 { margin: 0; font-size: 17px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .zone-note { font-size: 12px; color: var(--muted); }
+  .row-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .groups-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .group-box {
+    background: #FAFBFD;
+    border: 1px dashed #CBD5E1;
+    border-radius: 12px;
+    padding: 10px;
+    min-width: 0;
+  }
+  .group-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .group-dir { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .row-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .dev-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 10px 11px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+    min-width: 0;
+    scroll-margin-top: 14px;
+    transition: box-shadow .25s, border-color .25s;
+  }
+  .dev-card.has-free { border-left: 4px solid var(--free); }
+  .dev-card.full { border-left: 4px solid #FCA5A5; }
+  .dev-card.is-stale {
+    border: 1.5px dashed var(--stale-bd);
+    background: #FFFDF7;
+  }
+  .dev-card.is-offline, .dev-card.is-error {
+    border: 1.5px dashed var(--occ-bd);
+    background: #FFF9F9;
+  }
+  .dev-card.pulse {
+    box-shadow: 0 0 0 3px rgba(21, 128, 61, .35);
+    border-color: var(--free);
+  }
+  .dev-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .dev-name { margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.3; word-break: break-word; }
+  .dev-pos { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .dev-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: center;
+    font-size: 12px;
+    margin: 7px 0 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .c-free { color: var(--free); font-weight: 700; }
+  .c-occ { color: var(--occ); font-weight: 700; }
+  .c-fault { color: var(--fault); font-weight: 700; }
+  .c-muted { color: var(--muted); }
+  .c-stale { color: var(--stale); font-weight: 700; }
+  .dir-hint { font-size: 10.5px; color: var(--muted); margin: 0 0 5px; }
+  .sockets {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .sock {
+    border-radius: 6px;
+    padding: 5px 1px;
+    text-align: center;
+    border: 1px solid transparent;
+    line-height: 1.15;
+    min-width: 0;
+  }
+  .sock b { display: block; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .sock span { display: block; font-size: 10px; margin-top: 1px; }
+  .sock.FREE { background: var(--free-bg); color: var(--free); border-color: var(--free-bd); }
+  .sock.OCCUPIED { background: var(--occ-bg); color: var(--occ); border-color: var(--occ-bd); }
+  .sock.FAULT { background: var(--fault-bg); color: var(--fault); border-color: var(--fault-bd); }
+  .sock.UNKNOWN { background: var(--unk-bg); color: var(--unk); border-color: var(--unk-bd); }
+  .sock.STALE {
+    background: repeating-linear-gradient(-45deg, #FEF3C7, #FEF3C7 4px, #E5E7EB 4px, #E5E7EB 8px);
+    color: #78350F;
+    border-color: var(--stale-bd);
+    border-style: dashed;
+  }
+  .dev-foot {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 8px;
+  }
+  .empty-state {
+    background: var(--card);
+    border: 1px dashed #CBD5E1;
+    border-radius: 12px;
+    padding: 20px 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 10px;
+  }
+  footer {
+    max-width: 1240px;
+    margin: 18px auto 0;
+    padding: 14px 14px 28px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.65;
+    text-align: center;
+  }
+  footer strong { color: var(--ink); }
+  /* Compact 2x5 cards in multi-column desktop layouts stay readable */
+  .row-3 .sockets, .row-2 .sockets {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+  @media (max-width: 1060px) {
+    .groups-grid { grid-template-columns: 1fr; }
+    .row-2 .sockets { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
+  }
+  @media (max-width: 860px) {
+    .row-3 { grid-template-columns: 1fr; }
+    .row-3 .sockets { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
+    .h-meta { text-align: left; }
+  }
+  @media (max-width: 640px) {
+    header { padding: 13px 12px 11px; }
+    header h1 { font-size: 17px; }
+    main { padding: 10px 10px 24px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .kpi { padding: 10px 11px; }
+    .kpi .v { font-size: 26px; }
+    .row-2 { grid-template-columns: 1fr; }
+    /* On phones, 5x2 grid preserves readable labels & zero horizontal scroll while keeping 10->06 / 05->01 left->right */
+    .sockets, .row-3 .sockets, .row-2 .sockets {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .sock { padding: 6px 2px; }
+    .sock b { font-size: 11.5px; }
+    .sock span { font-size: 10.5px; }
+    .ctrl-row { align-items: stretch; }
+    .btn { padding: 6px 10px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="h-inner">
+    <div>
+      <div class="brand-row">
+        <h1>华师大充电桩空闲查看</h1>
+        <span class="unofficial-tag">非官方 · 校园只读共享版</span>
+      </div>
+      <div class="h-sub">信息楼北侧 &amp; 图书馆东侧 · 仅展示公开空闲状态 · 无需登录（无任何充电/支付控制）</div>
+    </div>
+    <div class="h-meta">
+      <div id="hdrLastCap">最近实际采集：加载中…</div>
+      <div id="hdrRefresh">页面每 30 秒自动读取共享数据 · 底层每 5 分钟采集</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="demoBanner" class="banner demo" style="display:none">
+    <div><strong>模拟演示模式（DEMO_SIMULATION）</strong>：当前展示 100% 虚构演示数据，不代表校内真实充电桩状态。</div>
+  </div>
+
+  <div id="statusBanner" class="banner warn">
+    <div id="statusHeadline"><strong>正在加载最新共享状态…</strong></div>
+    <div class="banner-meta" id="statusMeta"></div>
+  </div>
+
+  <section class="kpi-grid" aria-label="监测范围插口汇总">
+    <div class="kpi free">
+      <div class="v" id="kpiFree">-</div>
+      <div class="k">当前确认空闲</div>
+      <div class="hint" id="kpiFreeHint">不含过期/离线设备</div>
+    </div>
+    <div class="kpi occ">
+      <div class="v" id="kpiOcc">-</div>
+      <div class="k">当前确认占用</div>
+      <div class="hint">充电中 / 已占用</div>
+    </div>
+    <div class="kpi total">
+      <div class="v" id="kpiTotal">-</div>
+      <div class="k">监测总插口</div>
+      <div class="hint" id="kpiDevHint">共 - 台设备</div>
+    </div>
+    <div class="kpi state" id="kpiStateCard">
+      <div class="v" id="kpiUnconf">-</div>
+      <div class="k">过期 / 故障 / 未知</div>
+      <div class="hint" id="kpiStateHint">加载中</div>
+    </div>
+  </section>
+
+  <section class="controls" aria-label="筛选与快速定位">
+    <div class="ctrl-row">
+      <div class="btn-group" id="zoneFilters">
+        <button class="btn active" type="button" data-zone="all">全部区域</button>
+        <button class="btn" type="button" data-zone="info_north">信息楼北侧</button>
+        <button class="btn" type="button" data-zone="library_east">图书馆东侧</button>
+      </div>
+      <div class="btn-group">
+        <button class="btn free-filter" type="button" id="onlyFreeBtn">仅看有空闲 (0)</button>
+        <button class="btn" type="button" id="refreshBtn">立即刷新</button>
+      </div>
+    </div>
+    <div class="quick-bar" id="quickBar">
+      <span class="quick-title">快速定位有空闲设备：</span>
+      <span class="c-muted" id="quickEmpty">正在读取…</span>
+    </div>
+  </section>
+
+  <div class="legend" aria-label="状态图例">
+    <span class="lg-item"><i class="lg-dot free"></i>空闲（确认有效）</span>
+    <span class="lg-item"><i class="lg-dot occ"></i>占用 / 充电中</span>
+    <span class="lg-item"><i class="lg-dot fault"></i>故障</span>
+    <span class="lg-item"><i class="lg-dot unk"></i>未知</span>
+    <span class="lg-item"><i class="lg-dot stale"></i>数据过期 / 离线 / 失败（不计入空闲）</span>
+  </div>
+
+  <div id="zonesContainer"></div>
+  <div id="emptyState" class="empty-state" style="display:none"></div>
+</main>
+
+<footer>
+  <p style="margin:0 0 6px;"><strong>本项目为个人开发的非官方校园便民工具，数据来源于麦希充小程序状态展示，仅供参考，实际情况以现场为准。</strong></p>
+  <p style="margin:0;">不代表华东师范大学或任何充电运营商官方立场。页面每 30 秒读取本地共享服务快照；底层采集周期为每 300 秒一次。仅展示只读状态，不提供任何启动、停止或支付控制功能。</p>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  var state = {
+    data: null,
+    zoneFilter: "all",
+    onlyFree: false,
+    fetchError: false,
+    lastFetchOkMs: 0,
+    refreshTimer: null,
+    tickTimer: null,
+    refreshMs: 30000
+  };
+
+  function esc(v){
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function fmtTime(iso){
+    if (!iso) return "暂无记录";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "时间无效";
+    var p = function(n){ return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate())
+      + " " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  }
+
+  function fmtAge(sec){
+    if (sec == null || isNaN(sec)) return "未知";
+    var s = Math.max(0, Math.floor(sec));
+    if (s < 60) return s + " 秒前";
+    var m = Math.floor(s / 60);
+    if (m < 60) return m + " 分钟前";
+    var h = Math.floor(m / 60);
+    return h + " 小时 " + (m % 60) + " 分钟前";
+  }
+
+  function currentAgeSeconds(iso, serverAge){
+    if (serverAge != null && state.lastFetchOkMs > 0) {
+      var extra = Math.max(0, Math.floor((Date.now() - state.lastFetchOkMs) / 1000));
+      return serverAge + extra;
+    }
+    if (!iso) return null;
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return null;
+    return Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+  }
+
+  function renderSocket(p, devStale){
+    var no = (p.port_no < 10 ? "0" : "") + p.port_no;
+    var isStale = Boolean(devStale || p.is_stale);
+    var cls = isStale ? "STALE" : (p.status || "UNKNOWN");
+    var lbl = isStale ? "过期"
+      : p.status === "FREE" ? "空闲"
+      : p.status === "OCCUPIED" ? "占用"
+      : p.status === "FAULT" ? "故障" : "未知";
+    var sym = isStale ? ""
+      : p.status === "FREE" ? "✓"
+      : p.status === "OCCUPIED" ? "×"
+      : p.status === "FAULT" ? "!" : "?";
+    return '<div class="sock ' + esc(cls) + '" aria-label="插口 ' + no + ' ' + lbl + '">'
+      + '<b>' + no + '</b><span>' + sym + lbl + '</span></div>';
+  }
+
+  function renderDeviceCard(d, zoneName){
+    var stale = Boolean(d.is_stale);
+    var ds = d.data_state || "NO_DATA";
+    var cardCls = "dev-card";
+    if (stale) {
+      if (ds === "OFFLINE") cardCls += " is-offline";
+      else if (ds === "FETCH_ERROR") cardCls += " is-error";
+      else cardCls += " is-stale";
+    } else if (d.counts.confirmed_free > 0) {
+      cardCls += " has-free";
+    } else {
+      cardCls += " full";
+    }
+
+    var badgeCls = stale ? (ds === "OFFLINE" || ds === "FETCH_ERROR" ? "occ" : "stale")
+      : d.counts.confirmed_free > 0 ? "free" : "unk";
+    var badgeTxt = stale ? (d.data_state_label || "已过期")
+      : d.counts.confirmed_free > 0 ? ("空闲 " + d.counts.confirmed_free)
+      : (d.counts.confirmed_fault > 0 ? "无空闲/有故障" : "已满");
+
+    var posHint = d.physical_order_from_left != null
+      ? ("正面左起第 " + d.physical_order_from_left + " 台")
+      : zoneName;
+
+    var countsHtml;
+    if (stale) {
+      countsHtml = '<span class="c-stale">当前状态未确认（不计入空闲）</span>'
+        + '<span class="c-muted">共 ' + d.counts.total_sockets + ' 口</span>';
+    } else {
+      countsHtml = '<span class="c-free">空闲 ' + d.counts.confirmed_free + '</span>'
+        + '<span class="c-occ">占用 ' + d.counts.confirmed_occupied + '</span>'
+        + (d.counts.confirmed_fault > 0 ? '<span class="c-fault">故障 ' + d.counts.confirmed_fault + '</span>' : '')
+        + (d.counts.confirmed_unknown > 0 ? '<span class="c-muted">未知 ' + d.counts.confirmed_unknown + '</span>' : '')
+        + '<span class="c-muted">共 ' + d.counts.total_sockets + ' 口</span>';
+    }
+
+    var ports = (d.ports || []).slice().sort(function(a, b){ return b.port_no - a.port_no; });
+    var sockHtml = ports.map(function(p){ return renderSocket(p, stale); }).join("");
+    var ageVal = currentAgeSeconds(d.last_captured_at, d.age_seconds);
+
+    return '<article class="' + cardCls + '" id="dev-' + esc(d.device_key) + '">'
+      + '<div class="dev-top">'
+      +   '<div><h3 class="dev-name">' + esc(d.display_name) + '</h3>'
+      +   '<div class="dev-pos">' + esc(posHint) + '</div></div>'
+      +   '<span class="pill ' + badgeCls + '">' + esc(badgeTxt) + '</span>'
+      + '</div>'
+      + '<div class="dev-counts">' + countsHtml + '</div>'
+      + '<div class="dir-hint">正面视角左 → 右：10 → 01（多列/窄屏分两排：上 10→06，下 05→01）</div>'
+      + '<div class="sockets">' + sockHtml + '</div>'
+      + '<div class="dev-foot">'
+      +   '<span>采集：' + esc(fmtTime(d.last_captured_at)) + '</span>'
+      +   '<span>' + esc(d.last_captured_at ? fmtAge(ageVal) : "无记录") + '</span>'
+      + '</div>'
+      + '</article>';
+  }
+
+  function renderAll(){
+    var data = state.data;
+    if (!data) return;
+
+    document.getElementById("demoBanner").style.display = data.is_demo ? "flex" : "none";
+
+    var sum = data.summary || {};
+    var col = data.collector || {};
+    var colState = col.state || "UNKNOWN";
+    var df = data.data_freshness || "STALE";
+    var ttlMin = Math.round((data.stale_ttl_seconds || 420) / 60);
+    var colMin = Math.round((data.collection_interval_seconds || 300) / 60);
+
+    var banner = document.getElementById("statusBanner");
+    var head = document.getElementById("statusHeadline");
+    var meta = document.getElementById("statusMeta");
+    var bCls = "ok";
+    var headline = "";
+
+    if (state.fetchError) {
+      bCls = "err";
+      headline = "网络中断或共享服务暂不可用 — 下方为上次缓存内容，可能已过期，请以现场为准。";
+    } else if (df === "ERROR" || df === "NO_DATA") {
+      bCls = "err";
+      headline = "暂无可用采集数据 — 当前不展示任何确认空闲数量，请稍后刷新或以现场为准。";
+    } else if (df === "STALE") {
+      bCls = "warn";
+      headline = "数据已过期（采集可能已停止）— 过期设备不计入当前确认空闲数量，不代表实时状态。";
+    } else if (df === "PARTIAL_STALE") {
+      bCls = "warn";
+      headline = "部分设备数据过期或采集异常（" + sum.stale_devices + " / " + sum.total_devices + " 台）— 仅新鲜设备计入确认空闲数量。";
+    } else if (colState !== "MONITORING") {
+      bCls = "warn";
+      headline = "采集器未处于运行中（" + (col.label || "已停止") + "）— 当前展示最近快照，过期阈值 " + ttlMin + " 分钟。";
+    } else {
+      bCls = "ok";
+      headline = "数据状态正常（" + (col.label || "监测中") + "）— 全部 " + sum.total_devices + " 台设备数据新鲜有效。";
+    }
+    banner.className = "banner " + bCls;
+    head.innerHTML = "<strong>" + esc(headline) + "</strong>";
+
+    var ageNow = currentAgeSeconds(data.latest_captured_at, data.data_age_seconds);
+    meta.innerHTML = [
+      "最近实际采集：" + fmtTime(data.latest_captured_at),
+      "数据年龄：" + (data.latest_captured_at ? fmtAge(ageNow) : "无记录"),
+      "采集周期：" + colMin + " 分钟",
+      "过期阈值：" + ttlMin + " 分钟"
+    ].map(function(x){ return "<span>" + esc(x) + "</span>"; }).join("");
+
+    document.getElementById("hdrLastCap").textContent = "最近实际采集：" + fmtTime(data.latest_captured_at);
+    document.getElementById("hdrRefresh").textContent =
+      "页面每 " + (data.ui_refresh_seconds || 30) + " 秒读取本地共享数据 · 底层每 " + (data.collection_interval_seconds || 300) + " 秒采集";
+
+    document.getElementById("kpiFree").textContent = (sum.confirmed_free != null ? sum.confirmed_free : "-");
+    document.getElementById("kpiFreeHint").textContent =
+      sum.stale_devices > 0 ? ("仅统计 " + sum.fresh_devices + " 台新鲜设备") : "实时确认可用插口";
+    document.getElementById("kpiOcc").textContent = (sum.confirmed_occupied != null ? sum.confirmed_occupied : "-");
+    document.getElementById("kpiTotal").textContent = (sum.total_sockets != null ? sum.total_sockets : "-");
+    document.getElementById("kpiDevHint").textContent = "共 " + (sum.total_devices || 0) + " 台设备";
+
+    var otherCount = (sum.unconfirmed_sockets || 0) + (sum.confirmed_fault || 0) + (sum.confirmed_unknown || 0);
+    document.getElementById("kpiUnconf").textContent = otherCount;
+    var parts = [];
+    if (sum.unconfirmed_sockets > 0) parts.push("过期/未确认 " + sum.unconfirmed_sockets);
+    if (sum.confirmed_fault > 0) parts.push("故障 " + sum.confirmed_fault);
+    if (sum.confirmed_unknown > 0) parts.push("未知 " + sum.confirmed_unknown);
+    document.getElementById("kpiStateHint").textContent = parts.length ? parts.join(" · ") : "无异常插口";
+    document.getElementById("kpiStateCard").className = "kpi state" + (otherCount > 0 ? " warn" : "");
+
+    // Free devices quick jump
+    var freeDevs = [];
+    (data.zones || []).forEach(function(z){
+      (z.groups || []).forEach(function(g){
+        (g.devices || []).forEach(function(d){
+          if (!d.is_stale && d.counts && d.counts.confirmed_free > 0) {
+            freeDevs.push({ key: d.device_key, name: d.display_name, free: d.counts.confirmed_free, zone: z.zone_key });
+          }
+        });
+      });
+    });
+    var ofBtn = document.getElementById("onlyFreeBtn");
+    ofBtn.textContent = "仅看有空闲 (" + freeDevs.length + ")";
+    ofBtn.className = "btn free-filter" + (state.onlyFree ? " active" : "");
+
+    var qb = document.getElementById("quickBar");
+    var qbHtml = '<span class="quick-title">快速定位有空闲设备：</span>';
+    if (!freeDevs.length) {
+      qbHtml += '<span class="c-muted">'
+        + (sum.stale_devices === sum.total_devices && sum.total_devices > 0
+          ? "当前数据已过期，暂无确认空闲设备"
+          : "当前暂无确认空闲设备")
+        + '</span>';
+    } else {
+      qbHtml += freeDevs.map(function(item){
+        return '<button class="jump-chip" type="button" data-jump="' + esc(item.key) + '" data-jzone="' + esc(item.zone) + '">'
+          + esc(item.name) + ' · ' + item.free + '口</button>';
+      }).join("");
+    }
+    qb.innerHTML = qbHtml;
+
+    // Zone filter buttons (update labels cleanly for demo vs campus mode)
+    var zBtns = document.querySelectorAll("#zoneFilters button[data-zone]");
+    for (var i = 0; i < zBtns.length; i++) {
+      var zb = zBtns[i];
+      var zKey = zb.getAttribute("data-zone");
+      if (zKey === "info_north") zb.textContent = data.is_demo ? "示例A区" : "信息楼北侧";
+      else if (zKey === "library_east") zb.textContent = data.is_demo ? "示例B区" : "图书馆东侧";
+      var match = zKey === state.zoneFilter;
+      zb.className = "btn" + (match ? " active" : "");
+    }
+
+    // Render zones
+    var container = document.getElementById("zonesContainer");
+    var emptyEl = document.getElementById("emptyState");
+    var zonesHtml = "";
+    var renderedDevs = 0;
+
+    (data.zones || []).forEach(function(z){
+      if (state.zoneFilter !== "all" && z.zone_key !== state.zoneFilter) return;
+
+      var groupsHtml = "";
+      var zShown = 0;
+      (z.groups || []).forEach(function(g){
+        var devs = (g.devices || []).filter(function(d){
+          if (!state.onlyFree) return true;
+          return (!d.is_stale && d.counts && d.counts.confirmed_free > 0);
+        });
+        if (!devs.length) return;
+        zShown += devs.length;
+        renderedDevs += devs.length;
+
+        if (z.zone_key === "info_north" && (z.groups || []).length === 1) {
+          groupsHtml += '<div class="row-3">' + devs.map(function(d){ return renderDeviceCard(d, z.zone_name); }).join("") + '</div>';
+        } else {
+          groupsHtml += '<div class="group-box">'
+            + '<div class="group-head">'
+            +   '<span>' + esc(g.group_label) + '</span>'
+            +   '<span class="group-dir">' + esc(g.direction_note) + '</span>'
+            + '</div>'
+            + '<div class="' + (devs.length === 1 ? "" : "row-2") + '">'
+            + devs.map(function(d){ return renderDeviceCard(d, z.zone_name); }).join("")
+            + '</div></div>';
+        }
+      });
+
+      if (!zShown) return;
+      var zc = z.counts || {};
+      var zBadge = z.stale_devices > 0
+        ? ('<span class="pill stale">过期 ' + z.stale_devices + '/' + z.total_devices + ' 台</span>')
+        : ('<span class="pill free">确认空闲 ' + (zc.confirmed_free || 0) + '</span>');
+      var zOccBadge = (z.fresh_devices > 0)
+        ? (' <span class="pill occ">占用 ' + (zc.confirmed_occupied || 0) + '</span>')
+        : (' <span class="pill unk">待确认 ' + (zc.unconfirmed_sockets || 0) + ' 口</span>');
+      var bodyClass = (z.zone_key === "info_north" && (z.groups || []).length === 1) ? "" : "groups-grid";
+
+      zonesHtml += '<section class="zone-sec" id="zone-' + esc(z.zone_key) + '">'
+        + '<div class="zone-head">'
+        +   '<h2>' + esc(z.zone_name) + ' ' + zBadge + zOccBadge + '</h2>'
+        +   '<span class="zone-note">' + esc(z.layout_note) + '</span>'
+        + '</div>'
+        + '<div class="' + bodyClass + '">' + groupsHtml + '</div>'
+        + '</section>';
+    });
+
+    container.innerHTML = zonesHtml;
+    if (renderedDevs === 0) {
+      emptyEl.style.display = "block";
+      emptyEl.textContent = (df === "ERROR" || df === "NO_DATA")
+        ? "当前共享数据源暂不可用，请稍后再试或直接到现场确认。"
+        : state.onlyFree
+          ? "当前筛选范围内没有确认空闲的设备（过期设备不计入空闲）。点击“仅看有空闲”可查看全部设备。"
+          : "当前筛选范围内暂无设备。";
+    } else {
+      emptyEl.style.display = "none";
+    }
+  }
+
+  function fetchStatus(manual){
+    var btn = document.getElementById("refreshBtn");
+    if (manual && btn) btn.disabled = true;
+    fetch("/api/public/status", { cache: "no-store" })
+      .then(function(r){
+        return r.json().then(function(d){ return { ok: r.ok, status: r.status, body: d }; });
+      })
+      .then(function(res){
+        if (res.body && res.body.zones) {
+          state.data = res.body;
+          state.fetchError = !res.ok;
+          if (res.ok) state.lastFetchOkMs = Date.now();
+          var nextMs = (res.body.ui_refresh_seconds || 30) * 1000;
+          if (nextMs !== state.refreshMs && nextMs >= 10000) {
+            state.refreshMs = nextMs;
+            if (state.refreshTimer) clearInterval(state.refreshTimer);
+            state.refreshTimer = setInterval(function(){ fetchStatus(false); }, state.refreshMs);
+          }
+        } else {
+          state.fetchError = true;
+        }
+        renderAll();
+      })
+      .catch(function(){
+        state.fetchError = true;
+        if (state.data) {
+          renderAll();
+        } else {
+          document.getElementById("statusBanner").className = "banner err";
+          document.getElementById("statusHeadline").innerHTML =
+            "<strong>无法连接本地共享服务 — 请确认服务已启动或稍后重试。</strong>";
+          document.getElementById("emptyState").style.display = "block";
+          document.getElementById("emptyState").textContent = "共享数据加载失败，暂不展示任何空闲数量。";
+        }
+      })
+      .finally(function(){
+        if (manual && btn) setTimeout(function(){ btn.disabled = false; }, 600);
+      });
+  }
+
+  document.getElementById("zoneFilters").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-zone]");
+    if (!btn) return;
+    state.zoneFilter = btn.getAttribute("data-zone");
+    renderAll();
+  });
+
+  document.getElementById("onlyFreeBtn").addEventListener("click", function(){
+    state.onlyFree = !state.onlyFree;
+    renderAll();
+  });
+
+  document.getElementById("refreshBtn").addEventListener("click", function(){
+    fetchStatus(true);
+  });
+
+  document.getElementById("quickBar").addEventListener("click", function(e){
+    var chip = e.target.closest("button[data-jump]");
+    if (!chip) return;
+    var key = chip.getAttribute("data-jump");
+    var z = chip.getAttribute("data-jzone");
+    if (state.zoneFilter !== "all" && state.zoneFilter !== z) {
+      state.zoneFilter = "all";
+      renderAll();
+    }
+    var el = document.getElementById("dev-" + key);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("pulse");
+      setTimeout(function(){ el.classList.remove("pulse"); }, 1800);
+    }
+  });
+
+  document.addEventListener("visibilitychange", function(){
+    if (!document.hidden && (Date.now() - state.lastFetchOkMs > 15000)) {
+      fetchStatus(false);
+    }
+  });
+
+  fetchStatus(false);
+  state.refreshTimer = setInterval(function(){ fetchStatus(false); }, state.refreshMs);
+  state.tickTimer = setInterval(function(){
+    if (state.data && !document.hidden) renderAll();
+  }, 15000);
+})();
+</script>
+</body>
+</html>

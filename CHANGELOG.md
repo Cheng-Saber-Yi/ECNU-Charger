@@ -3,6 +3,44 @@
 All notable changes to the public `ECNU-Charger` codebase are documented here.
 (Internal deployment logs, real device codes, personal IPs, and screenshots are intentionally excluded.)
 
+## [1.1.0] - 2026-12-29
+### Released
+- Promoted **`ECNU-Charger v1.1.0`** (MIT License) after completing controlled campus Wi-Fi (`ECNU-1X`), off-campus 4G/5G + official ECNU `aTrust`, and 3-cycle live collector integration verification (building on `v1.1.0-rc1` and `v1.1.0-rc2`).
+- Highlights:
+  - Isolated zero-login campus student shared server (`tools/public_server.py`, default disabled, `127.0.0.1:8766`) completely decoupled from unchanged private management server (`tools/server.py`, HTTPS + `scrypt`, port `8765`).
+  - Strict read-only allowlist serializer & egress leak guard (`tools/public_status_schema.py`) plus optional air-gapped snapshot exporter (`tools/public_status_exporter.py`).
+  - Mobile/iPad/desktop-responsive student UI (`public_dashboard.html`) with confirmed physical layout (`INFO-N 2→1→3`, 5 library groups without inferred L/R), `10 → 01` front-view sockets, quick-free filter & jump chips, inline SVG favicon, 30s UI refresh (300s collection), and mandatory non-official disclaimer.
+  - Honest staleness/partial-failure handling (expired, offline, failed, or low-confidence devices contribute `0` to `confirmed_free`).
+  - Live 3-cycle controlled integration achieved **`38/39` device reads (`97.4%`)**, `380/390` sockets, `0` duplicates, `0` bad writes (Cycle 1: `12/13` with one transient `expected_modal_got_home` fail-closed cleanly as `PARTIAL_STALE`; Cycles 2–3: auto-recovered to `13/13` `100%` `LIVE`).
+  - Independent launcher scripts (`START_PUBLIC_DASHBOARD.bat`, `STOP_PUBLIC_DASHBOARD.bat`, `STATUS_PUBLIC_DASHBOARD.bat`, `tools/public_ctl.py`), **`32/32`** automated tests passing, and clean privacy scan.
+- Note: Campus-wide long-term deployment (stable address/domain, trusted HTTPS via school reverse proxy/PKI, and formal network authorization) is **not yet implemented** and remains a separate operational phase.
+
+## [1.1.0-rc2] - 2026-12-29
+### Fixed & Polished (Round 5.2 Real-Environment Verification)
+- Added inline SVG data-URI favicon to `public_dashboard.html` to eliminate harmless browser `/favicon.ico` `404` requests observed on mobile/iPad browsers.
+- Updated `docs/STUDENT_GUIDE_ZH.md` and `docs/ADMIN_DEPLOYMENT_GUIDE_ZH.md` with Round 5.2 verified behavior:
+  - Campus Wi-Fi (`ECNU-1X`) zero-login phone + iPad access (Safari + WeChat built-in browser).
+  - Off-campus 4G/5G + official ECNU `aTrust` verified with workstation aTrust kept `Disconnected`.
+  - 3-cycle live collector integration verified (`38/39` device reads, `380/390` sockets, `0` duplicates, `0` bad writes; transient Cycle 1 `expected_modal_got_home` fail-closed cleanly and auto-recovered on Cycles 2–3).
+  - Verified live `PARTIAL_STALE` vs `LIVE` transitions and exact `0` mismatch between private (`8765`) and public (`8766`) fresh device counts.
+
+## [1.1.0-rc1] - 2026-12-29
+### Added
+- **Isolated Campus Public Student Shared View (`tools/public_server.py`, `public_dashboard.html`)**:
+  - Separate process & port (`127.0.0.1:8766`, **disabled by default**) so private management server (`tools/server.py`, port `8765`) security posture remains completely unchanged.
+  - Zero-login responsive UI for phone (`375px`/`390px`), iPad (`768px`/`1024px`), and desktop (`1440px`) with zero horizontal scroll, confirmed layout (`INFO-N 2→1→3`, 5 library groups without inferred L/R), front-view `10 → 01` socket ordering, quick "only free" filter + jump chips, distinct color/symbol semantics (`FREE`/`OCCUPIED`/`FAULT`/`UNKNOWN`/`STALE`), 30s UI polling (300s collection), and mandatory non-official disclaimer.
+- **Strict Allowlist Schema & Egress Leak Guard (`tools/public_status_schema.py`)**:
+  - Opens SQLite strictly read-only (`?mode=ro` + `PRAGMA query_only = ON`), rebuilds payload from explicit allowlist, blocks 12–18 digit codes / paths / IPv4s / private keys / forbidden keys, and never counts stale, offline, failed, or low-confidence devices toward `confirmed_free`.
+- **Optional Air-Gapped Snapshot Exporter (`tools/public_status_exporter.py`)**:
+  - Atomic JSON export with dynamic staleness re-evaluation on read so the web server never needs direct DB filesystem access if separated later.
+- **HTTP Hardening & Concurrency Protection**:
+  - Allows `GET`/`HEAD` only (`405` + `Allow: GET, HEAD`), strict route allowlist (`404`/`400` on private routes, traversal, null bytes, backslashes, forbidden query params), CSP/security headers, 5s in-memory cache, per-IP sliding-window rate limiter (`429` + `Retry-After`), bounded concurrency semaphore, and socket timeouts.
+- **Standalone Lifecycle Scripts (`tools/public_ctl.py`, `START_PUBLIC_DASHBOARD.bat`, `STOP_PUBLIC_DASHBOARD.bat`, `STATUS_PUBLIC_DASHBOARD.bat`, `PUBLIC_DASHBOARD_CONFIG.example.json`)**:
+  - Disabled by default; refuses wildcard binds, port `8765`, and non-loopback campus binds without explicit `allow_campus_bind=true` AND `campus_network_approved=true`; detects DHCP drift; never modifies firewall; never spawns collector.
+- **Documentation & Automated Tests**:
+  - Added `docs/STUDENT_GUIDE_ZH.md`, `docs/ADMIN_DEPLOYMENT_GUIDE_ZH.md`, `docs/PUBLIC_DATA_FIELDS.md`, updated `README.md`, `README_ZH.md`, `docs/ARCHITECTURE.md`, `SECURITY.md`.
+  - Added `tests/test_public_dashboard.py` (9 test suites; total suite now **`32/32`** passing).
+
 ## [1.0.0] - 2026-12-29
 ### Added & Refined
 - **Safe passcode rotation (`tools/auth_tls_setup.py change-password`)**: Interactive zero-echo rotation with current passcode verification, fresh salted `scrypt` hash, atomic `os.replace()` write, `credential_version` bump, zero TLS cert/DB impact, and automatic rollback-safe error handling.

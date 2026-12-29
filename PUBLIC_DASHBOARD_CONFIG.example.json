@@ -1,0 +1,22 @@
+{
+  "_comment": "Copy to private/public_dashboard_config.json (gitignored). Public student dashboard is DISABLED by default and loopback-only unless explicitly approved.",
+  "enabled": false,
+  "host": "127.0.0.1",
+  "port": 8766,
+  "allow_campus_bind": false,
+  "campus_network_approved": false,
+  "expected_ssid": "ECNU-1X",
+  "last_bound_ipv4": "",
+  "allow_client_cidrs": [],
+  "db_path": "data/ecnu_charger.db",
+  "snapshot_path": "",
+  "collector_status_path": "data/logs/r47_collector_status.json",
+  "stale_ttl_seconds": 420,
+  "cache_ttl_seconds": 5,
+  "ui_refresh_seconds": 30,
+  "collection_interval_seconds": 300,
+  "rate_limit_requests": 30,
+  "rate_limit_window_seconds": 10,
+  "max_concurrent_requests": 64,
+  "socket_timeout_seconds": 5
+}

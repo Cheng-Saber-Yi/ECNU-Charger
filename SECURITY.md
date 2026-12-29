@@ -10,6 +10,10 @@
 5. **Production DB double-gate**: In this public release, `PRODUCTION_WRITE_ENABLED` in `tools/round46_prod_writer.py` defaults to `False`. `init_demo_db.py` refuses production/historical database filenames (`ecnu_charger.db`, `mock_history.db`).
 6. **Banned-code protection**: Schema v5 SQLite triggers (`trg_di_reject_deprecated_insert/update`) and Python guards block deprecated/superseded device codes from matching active devices.
 7. **Minimal Windows Firewall**: Never disable Windows Firewall and never allow entire campus subnets. Allow only exact single client IPv4 addresses on exact local interface IPv4 / TCP port.
+8. **Campus Shared View Isolation (`v1.1.0`)**:
+   - The optional student-facing shared service (`tools/public_server.py`, port `8766`) runs as a separate process, is **disabled by default**, and binds strictly to `127.0.0.1` unless BOTH `allow_campus_bind=true` and `campus_network_approved=true` are explicitly configured after campus network approval.
+   - Serves `GET`/`HEAD` only (`405` on all other methods), enforces strict route allowlisting, per-IP rate limiting, bounded concurrency, and recursive egress leak sanitization (zero device codes, masked codes, internal IDs, credentials, paths, IPv4s, PIDs, logs, or history endpoints).
+   - Never weakens or alters `tools/server.py` (port `8765`) authentication, TLS, CSRF, or session invalidation.
 
 ## Local Private Root CA Handling
 - Never share `private/tls/ecnu_local_ca.key` or `private/tls/server.key`.

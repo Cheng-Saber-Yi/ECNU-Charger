@@ -19,6 +19,7 @@ data/logs/*
 !data/logs/.gitkeep
 data/staging/
 data/registry/
+data/public/
 !data/.gitkeep
 
 # Screenshots, raw UIA dumps, and captured frames
