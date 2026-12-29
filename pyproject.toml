@@ -1,10 +1,11 @@
 [project]
 name = "ecnu-charger"
-version = "1.0.0rc1"
+version = "1.0.0rc2"
 description = "Independent read-only campus EV charger occupancy monitor with Schema v5, demo mode, and HTTPS dashboard."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
-# Final open-source license pending maintainer confirmation; see LICENSE.PROPOSAL.md.
 dependencies = [
     "cryptography>=42.0,<47.0",
 ]

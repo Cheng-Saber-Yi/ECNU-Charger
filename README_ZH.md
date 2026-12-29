@@ -41,5 +41,9 @@ python -m unittest discover -s tests -v
 - [用户操作手册](docs/USER_GUIDE_ZH.md)
 - [系统架构说明](docs/ARCHITECTURE.md)
 - [安全策略](SECURITY.md)
-- [开源许可证候选方案](LICENSE.PROPOSAL.md)
+- [开源许可证（MIT）](LICENSE)
 - [变更日志](CHANGELOG.md)
+
+## 当前版本状态（`v1.0.0-rc2`）
+- 已正式选定 **MIT 开源许可证**（见 [LICENSE](LICENSE)）。
+- 正式打标 `v1.0.0` 与公开发布前，仍待完成关闭第三方 VPN 后的实机 3 轮独立运行终验及维护者最终上传审批。

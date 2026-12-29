@@ -3,6 +3,12 @@
 All notable changes to the public `ECNU-Charger` codebase are documented here.
 (Internal deployment logs, real device codes, personal IPs, and screenshots are intentionally excluded.)
 
+## [1.0.0-rc2] - 2026-12-29
+### Changed
+- Adopted the **MIT License** (`LICENSE`, `pyproject.toml`) and removed `LICENSE.PROPOSAL.md`.
+- Updated documentation and version metadata (`VERSION`, `pyproject.toml`, `README.md`, `README_ZH.md`) to `1.0.0-rc2`.
+- Note: Pending manual VPN-off 3-cycle standalone live verification and final maintainer upload approval before tagging `v1.0.0`.
+
 ## [1.0.0-rc1] - 2026-12-29
 ### Added
 - **Isolated Demo Mode**: `tools/init_demo_db.py`, `data_demo_template/`, and `START_DEMO.bat` generating 100% fictional 13-device / 130-socket Schema v5 data tagged `DEMO_SIMULATION` (zero real QR codes, zero WeChat, zero campus network required).
